@@ -1,0 +1,54 @@
+<!-- =============================================== -->
+<!-- templates/components/forms.html -->
+<!-- =============================================== -->
+<!-- نماذج مشتركة قابلة للإعادة الاستخدام -->
+
+<!-- نموذج بحث -->
+<div class="search-form mb-3">
+    <form method="get" class="d-flex">
+        <input type="text" name="search" class="form-control me-2" placeholder="البحث..." value="{{ request.GET.search }}">
+        <button type="submit" class="btn btn-outline-primary">
+            <i class="fas fa-search"></i>
+        </button>
+    </form>
+</div>
+
+<!-- نموذج تصفية -->
+<div class="filter-form mb-3">
+    <form method="get" class="row g-3">
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">جميع الحالات</option>
+                <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>قيد الانتظار</option>
+                <option value="in_progress" {% if request.GET.status == 'in_progress' %}selected{% endif %}>جاري التنفيذ</option>
+                <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>مكتمل</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="priority" class="form-select">
+                <option value="">جميع الأولويات</option>
+                <option value="high" {% if request.GET.priority == 'high' %}selected{% endif %}>عالية</option>
+                <option value="medium" {% if request.GET.priority == 'medium' %}selected{% endif %}>متوسطة</option>
+                <option value="low" {% if request.GET.priority == 'low' %}selected{% endif %}>منخفضة</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">تصفية</button>
+        </div>
+    </form>
+</div>
+
+<!-- نموذج تحديث سريع -->
+<div class="quick-update-form">
+    <form method="post" class="d-inline">
+        {% csrf_token %}
+        <div class="input-group input-group-sm">
+            <input type="number" name="completion" class="form-control" min="0" max="100" placeholder="نسبة الإنجاز">
+            <button type="submit" class="btn btn-outline-success">تحديث</button>
+        </div>
+    </form>
+</div>
+

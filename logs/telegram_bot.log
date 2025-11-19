@@ -1,0 +1,65 @@
+INFO 2025-08-15 21:05:19,584 apps Telegram bot started in background thread
+INFO 2025-08-15 21:05:19,979 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:05:20,005 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+ERROR 2025-08-15 21:05:20,396 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:06:11,448 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:06:11,933 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:08:54,931 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:08:55,409 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:28:44,576 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:28:45,134 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:30:33,469 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:30:34,082 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:37:23,560 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:37:24,059 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 21:57:38,271 apps Telegram bot started in background thread
+ERROR 2025-08-15 21:57:38,728 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 22:18:15,569 apps Telegram bot started in background thread
+ERROR 2025-08-15 22:18:16,176 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-15 22:30:39,397 apps Telegram bot started in background thread
+ERROR 2025-08-15 22:30:39,966 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-17 06:25:33,160 apps Telegram bot started in background thread
+ERROR 2025-08-17 06:25:33,373 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-17 06:25:33,695 apps Telegram bot started in background thread
+ERROR 2025-08-17 06:25:33,992 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-17 06:26:36,675 apps Telegram bot started in background thread
+ERROR 2025-08-17 06:26:36,935 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-17 06:26:37,761 apps Telegram bot started in background thread
+ERROR 2025-08-17 06:26:38,218 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-21 12:39:09,863 apps Telegram bot started in background thread
+ERROR 2025-08-21 12:39:10,144 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-21 12:39:10,372 apps Telegram bot started in background thread
+ERROR 2025-08-21 12:39:10,571 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-08-22 10:37:33,085 apps Telegram bot started in background thread
+ERROR 2025-08-22 10:37:33,531 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 13:29:07,278 apps Telegram bot started in background thread
+ERROR 2025-09-17 13:29:07,576 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 13:33:44,503 apps Telegram bot started in background thread
+ERROR 2025-09-17 13:33:44,781 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 13:38:53,273 apps Telegram bot started in background thread
+ERROR 2025-09-17 13:38:53,555 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 13:39:22,661 apps Telegram bot started in background thread
+ERROR 2025-09-17 13:39:22,943 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 13:39:49,074 apps Telegram bot started in background thread
+ERROR 2025-09-17 13:39:49,367 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 15:08:20,555 apps Telegram bot started in background thread
+ERROR 2025-09-17 15:08:20,838 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-09-17 15:13:27,517 apps Telegram bot started in background thread
+ERROR 2025-09-17 15:13:27,807 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-10-23 21:26:17,247 apps Telegram bot started in background thread
+INFO 2025-10-23 21:26:17,965 apps Telegram bot started in background thread
+ERROR 2025-10-23 21:26:18,016 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+ERROR 2025-10-23 21:26:18,588 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-11-19 11:38:12,539 apps Telegram bot started in background thread
+INFO 2025-11-19 11:38:21,682 apps Telegram bot started in background thread
+ERROR 2025-11-19 11:38:22,008 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-11-19 11:38:31,902 apps Telegram bot started in background thread
+INFO 2025-11-19 11:38:37,678 apps Telegram bot started in background thread
+INFO 2025-11-19 11:38:43,896 apps Telegram bot started in background thread
+ERROR 2025-11-19 11:38:44,003 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-11-19 11:38:44,210 apps Telegram bot started in background thread
+ERROR 2025-11-19 11:38:44,343 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-11-19 11:38:51,185 apps Telegram bot started in background thread
+ERROR 2025-11-19 11:38:51,275 bot_service Bot service error: invalid syntax (__init__.py, line 1)
+INFO 2025-11-19 11:38:51,469 apps Telegram bot started in background thread
+ERROR 2025-11-19 11:38:51,618 bot_service Bot service error: invalid syntax (__init__.py, line 1)

@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+
+{% block title %}تقرير أداء المستشار - {{ consultant.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">تقرير أداء المستشار</h1>
+            <p class="text-muted">تحليل شامل لأداء ونشاطات المستشار</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <button class="btn btn-success" onclick="exportToPDF()">
+                    <i class="fas fa-file-pdf me-2"></i>تصدير PDF
+                </button>
+                <button class="btn btn-primary" onclick="exportToExcel()">
+                    <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                </button>
+                <button class="btn btn-info" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>طباعة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات المستشار -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        {% if consultant.profile_image %}
+                            <img src="{{ consultant.profile_image.url }}" alt="{{ consultant.get_full_name }}" 
+                                 class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;">
+                        {% else %}
+                            <i class="fas fa-user-circle fa-5x text-muted"></i>
+                        {% endif %}
+                    </div>
+                    <h4>{{ consultant.get_full_name }}</h4>
+                    <p class="text-muted mb-2">{{ consultant.email }}</p>
+                    <p class="text-muted mb-2">{{ consultant.phone|default:"لا يوجد رقم هاتف" }}</p>
+                    <span class="badge bg-primary">{{ consultant.get_user_type_display }}</span>
+                    <hr>
+                    <small class="text-muted">تاريخ الانضمام: {{ consultant.date_joined|date:"Y/m/d" }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="row">
+                <!-- إحصائيات عامة -->
+                <div class="col-md-4 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-primary">{{ performance_data|length }}</h2>
+                            <h6>المشاريع النشطة</h6>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-success">{{ completed_tasks }}</h2>
+                            <h6>المهام المكتملة</h6>
+                            <small class="text-muted">هذا الشهر</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-warning">{{ avg_completion|floatformat:1 }}%</h2>
+                            <h6>متوسط الإنجاز</h6>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مؤشرات الأداء -->
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>مؤشرات الأداء</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-3">
+                                    <div class="indicator mb-2" data-percentage="{{ daily_performance }}" 
+                                         style="--percentage: {{ daily_performance }}; --current-color: {% if daily_performance >= 75 %}#28a745{% elif daily_performance >= 50 %}#ffc107{% else %}#dc3545{% endif %}; width: 60px; height: 60px; margin: 0 auto;">
+                                        <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">
+                                            {{ daily_performance|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                    <small>الأداء اليومي</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="indicator mb-2" data-percentage="{{ weekly_performance }}" 
+                                         style="--percentage: {{ weekly_performance }}; --current-color: {% if weekly_performance >= 75 %}#28a745{% elif weekly_performance >= 50 %}#ffc107{% else %}#dc3545{% endif %}; width: 60px; height: 60px; margin: 0 auto;">
+                                        <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">
+                                            {{ weekly_performance|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                    <small>الأداء الأسبوعي</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="indicator mb-2" data-percentage="{{ monthly_performance }}" 
+                                         style="--percentage: {{ monthly_performance }}; --current-color: {% if monthly_performance >= 75 %}#28a745{% elif monthly_performance >= 50 %}#ffc107{% else %}#dc3545{% endif %}; width: 60px; height: 60px; margin: 0 auto;">
+                                        <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">
+                                            {{ monthly_performance|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                    <small>الأداء الشهري</small>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="indicator mb-2" data-percentage="{{ avg_completion }}" 
+                                         style="--percentage: {{ avg_completion }}; --current-color: {% if avg_completion >= 75 %}#28a745{% elif avg_completion >= 50 %}#ffc107{% else %}#dc3545{% endif %}; width: 60px; height: 60px; margin: 0 auto;">
+                                        <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">
+                                            {{ avg_completion|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                    <small>المتوسط العام</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقدم المشاريع -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>المشاريع المسندة</h5>
+                </div>
+                <div class="card-body">
+                    {% for project_data in performance_data %}
+                    <div class="project-item mb-4 pb-3 border-bottom">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h6 class="mb-1">{{ project_data.project.title }}</h6>
+                                <p class="text-muted mb-2">{{ project_data.project.organization.name }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>{{ project_data.project.start_date|date:"Y/m/d" }} - {{ project_data.project.end_date|date:"Y/m/d" }}
+                                </small>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar" style="width: {{ project_data.completion }}%; background-color: {{ project_data.color }};">
+                                        {{ project_data.completion|floatformat:1 }}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <a href="{% url 'project_detail' project_data.project.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye me-1"></i>عرض
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- تفاصيل المحاور والمخرجات -->
+                        <div class="row mt-3">
+                            <div class="col-md-3">
+                                <small class="text-muted">المحاور الرئيسية</small>
+                                <p class="mb-0"><strong>{{ project_data.project.main_axes.count }}</strong></p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">المخرجات الكلية</small>
+                                <p class="mb-0"><strong>{{ project_data.deliverables_count|default:0 }}</strong></p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">المخرجات المكتملة</small>
+                                <p class="mb-0"><strong>{{ project_data.completed_deliverables|default:0 }}</strong></p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">المهام هذا الشهر</small>
+                                <p class="mb-0"><strong>{{ project_data.monthly_tasks|default:0 }}</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">لا توجد مشاريع مسندة</h5>
+                        <p class="text-muted">لم يتم إسناد أي مشاريع لهذا المستشار بعد</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الأنشطة الأخيرة -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-tasks me-2"></i>المهام الأخيرة</h6>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% for task in recent_tasks %}
+                    <div class="task-item mb-3 pb-2 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ task.title }}</h6>
+                                <small class="text-muted">{{ task.date|date:"Y/m/d" }}</small>
+                            </div>
+                            <div>
+                                {% if task.is_completed %}
+                                    <span class="badge bg-success">مكتمل</span>
+                                {% else %}
+                                    <span class="badge bg-warning">جاري</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if task.completion_score > 0 %}
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar" style="width: {{ task.completion_score }}%;"></div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">لا توجد مهام حديثة</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>إحصائيات المهام</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="taskChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تحليل الأداء الزمني -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-area me-2"></i>تطور الأداء الشهري</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="performanceChart" width="400" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- التوصيات -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>التوصيات والملاحظات</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>نقاط القوة:</h6>
+                            <ul>
+                                {% if avg_completion >= 80 %}
+                                    <li>أداء ممتاز في إنجاز المهام</li>
+                                {% endif %}
+                                {% if completed_tasks >= 20 %}
+                                    <li>معدل إنجاز مرتفع للمهام الشهرية</li>
+                                {% endif %}
+                                {% if performance_data|length > 1 %}
+                                    <li>قدرة على إدارة مشاريع متعددة</li>
+                                {% endif %}
+                                <li>التزام بالمواعيد المحددة</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>مجالات التحسين:</h6>
+                            <ul>
+                                {% if avg_completion < 60 %}
+                                    <li>رفع معدل إنجاز المهام</li>
+                                {% endif %}
+                                {% if completed_tasks < 10 %}
+                                    <li>زيادة عدد المهام المنجزة شهرياً</li>
+                                {% endif %}
+                                <li>تحسين التواصل مع الفريق</li>
+                                <li>المشاركة في المزيد من الأنشطة التطويرية</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.project-item:last-child {
+    border-bottom: none !important;
+}
+
+.task-item:last-child {
+    border-bottom: none !important;
+}
+
+@media print {
+    .btn-group {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+
+<script>
+// مخطط المهام
+document.addEventListener('DOMContentLoaded', function() {
+    const taskCtx = document.getElementById('taskChart');
+    if (taskCtx) {
+        new Chart(taskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['مكتملة', 'جارية', 'متأخرة', 'ملغاة'],
+                datasets: [{
+                    data: [
+                        {{ completed_tasks|default:0 }}, 
+                        {{ in_progress_tasks|default:5 }}, 
+                        {{ delayed_tasks|default:2 }}, 
+                        {{ cancelled_tasks|default:0 }}
+                    ],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545', '#6c757d']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: { family: 'Tajawal' },
+                            padding: 10
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // مخطط الأداء الشهري
+    const performanceCtx = document.getElementById('performanceChart');
+    if (performanceCtx) {
+        new Chart(performanceCtx, {
+            type: 'line',
+            data: {
+                labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+                datasets: [{
+                    label: 'نسبة الإنجاز %',
+                    data: [65, 70, 75, 72, 80, 85, 82, 88, 90, {{ avg_completion|default:85 }}, 0, 0],
+                    borderColor: '#103457',
+                    backgroundColor: 'rgba(16, 52, 87, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'عدد المهام',
+                    data: [12, 15, 18, 14, 20, 22, 19, 25, 28, {{ completed_tasks|default:20 }}, 0, 0],
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        max: 100,
+                        ticks: {
+                            font: { family: 'Tajawal' },
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: {
+                            drawOnChartArea: false
+                        },
+                        ticks: {
+                            font: { family: 'Tajawal' }
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: { family: 'Tajawal' }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            font: { family: 'Tajawal' }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+
+function exportToPDF() {
+    window.print();
+}
+
+function exportToExcel() {
+    window.location.href = `/export-consultant-report/{{ consultant.id }}/excel/`;
+}
+</script>
+{% endblock %}

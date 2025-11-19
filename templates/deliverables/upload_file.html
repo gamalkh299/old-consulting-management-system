@@ -1,0 +1,478 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}رفع ملف - {{ deliverable.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .file-upload-area {
+        border: 2px dashed var(--primary-color);
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        background: linear-gradient(135deg, var(--lightest-blue) 0%, white 100%);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .file-upload-area:hover {
+        border-color: var(--gold);
+        background: linear-gradient(135deg, var(--lightest-gold) 0%, white 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .file-upload-area.dragover {
+        border-color: var(--gold);
+        background: linear-gradient(135deg, var(--lightest-gold) 0%, var(--lightest-blue) 100%);
+    }
+
+    .upload-icon {
+        font-size: 4rem;
+        color: var(--primary-color);
+        margin-bottom: 20px;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .selected-file {
+        background: var(--lightest-blue);
+        border: 1px solid var(--primary-color);
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 20px;
+        display: none;
+    }
+
+    .selected-file.show {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .file-info {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .file-details {
+        display: flex;
+        align-items: center;
+    }
+
+    .file-icon {
+        font-size: 2rem;
+        margin-left: 15px;
+        color: var(--primary-color);
+    }
+
+    .file-name {
+        font-weight: 600;
+        color: var(--dark-gray);
+    }
+
+    .file-size {
+        color: var(--medium-gray);
+        font-size: 0.9rem;
+        margin-right: 10px;
+    }
+
+    .remove-file {
+        color: var(--danger);
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: transform 0.2s;
+    }
+
+    .remove-file:hover {
+        transform: scale(1.2);
+    }
+
+    .version-info {
+        background: linear-gradient(135deg, var(--lightest-gold) 0%, white 100%);
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+
+    .version-badge {
+        display: inline-block;
+        background: var(--gold);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: 600;
+        margin-left: 10px;
+    }
+
+    .existing-files {
+        margin-top: 30px;
+    }
+
+    .existing-file-item {
+        background: white;
+        border: 1px solid var(--very-light-gray);
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .existing-file-item:hover {
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        transform: translateX(-5px);
+    }
+
+    .progress-container {
+        display: none;
+        margin-top: 20px;
+    }
+
+    .progress-container.show {
+        display: block;
+    }
+
+    .upload-progress {
+        height: 25px;
+        border-radius: 15px;
+        background-color: var(--very-light-gray);
+        overflow: hidden;
+    }
+
+    .upload-progress-bar {
+        height: 100%;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        border-radius: 15px;
+        transition: width 0.4s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="upload-container">
+        <!-- العنوان -->
+        <div class="card mb-4 fade-in">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-upload me-2"></i>
+                    رفع ملف للمخرج
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- معلومات المخرج -->
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-info-circle me-2"></i>
+                                معلومات المخرج
+                            </h6>
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>المخرج:</strong> {{ deliverable.title }}</p>
+                                    <p class="mb-1"><strong>النشاط:</strong> {{ deliverable.activity.title }}</p>
+                                    <p class="mb-1"><strong>المحور الفرعي:</strong> {{ deliverable.activity.sub_axis.title }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>المشروع:</strong> {{ deliverable.activity.sub_axis.main_axis.project.title }}</p>
+                                    <p class="mb-1"><strong>الحالة الحالية:</strong> 
+                                        <span class="badge bg-{% if deliverable.approval_status == 'approved' %}success{% elif deliverable.approval_status == 'pending' %}warning{% elif deliverable.approval_status == 'draft' %}secondary{% else %}danger{% endif %}">
+                                            {{ deliverable.get_approval_status_display }}
+                                        </span>
+                                    </p>
+                                    <p class="mb-0"><strong>نسبة الإنجاز:</strong> {{ deliverable.completion_percentage }}%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معلومات الإصدار -->
+                {% if deliverable.deliverable_files.exists %}
+                <div class="version-info">
+                    <i class="fas fa-code-branch me-2"></i>
+                    آخر إصدار مرفوع:
+                    <span class="version-badge">الإصدار {{ deliverable.deliverable_files.first.version }}</span>
+                    <small class="text-muted ms-3">
+                        سيتم إنشاء إصدار جديد (الإصدار {{ deliverable.deliverable_files.first.version|add:1 }})
+                    </small>
+                </div>
+                {% else %}
+                <div class="version-info">
+                    <i class="fas fa-code-branch me-2"></i>
+                    لم يتم رفع أي ملفات بعد - سيكون هذا الإصدار الأول
+                </div>
+                {% endif %}
+
+                <!-- نموذج رفع الملف -->
+                <form method="post" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+                    
+                    <!-- منطقة رفع الملف -->
+                    <div class="file-upload-area" id="fileUploadArea">
+                        <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                        <h5>اسحب الملف هنا أو اضغط للاختيار</h5>
+                        <p class="text-muted mb-0">
+                            الملفات المدعومة: PDF, Word, Excel, PowerPoint, الصور
+                        </p>
+                        <p class="text-muted">
+                            الحجم الأقصى: 50 ميجابايت
+                        </p>
+                        <input type="file" name="file" id="fileInput" class="file-input" required>
+                    </div>
+
+                    <!-- الملف المختار -->
+                    <div class="selected-file" id="selectedFile">
+                        <div class="file-info">
+                            <div class="file-details">
+                                <i class="fas fa-file file-icon" id="fileIcon"></i>
+                                <div>
+                                    <div class="file-name" id="fileName"></div>
+                                    <div class="file-size" id="fileSize"></div>
+                                </div>
+                            </div>
+                            <i class="fas fa-times remove-file" id="removeFile"></i>
+                        </div>
+                    </div>
+
+                    <!-- معلومات إضافية -->
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="title" class="form-label">
+                                    <i class="fas fa-heading me-2"></i>
+                                    عنوان الملف <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="title" name="title" 
+                                       placeholder="أدخل عنوان واضح للملف" required>
+                            </div>
+                        </div>
+                        <div class="col-md-12 mt-3">
+                            <div class="form-group">
+                                <label for="description" class="form-label">
+                                    <i class="fas fa-align-left me-2"></i>
+                                    وصف الملف (اختياري)
+                                </label>
+                                <textarea class="form-control" id="description" name="description" 
+                                          rows="3" placeholder="أضف وصف أو ملاحظات عن الملف"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- شريط التقدم -->
+                    <div class="progress-container" id="progressContainer">
+                        <div class="upload-progress">
+                            <div class="upload-progress-bar" id="progressBar" style="width: 0%">
+                                0%
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الأزرار -->
+                    <div class="mt-4 d-flex justify-content-between">
+                        <a href="{% url 'project_detail' deliverable.activity.sub_axis.main_axis.project.id %}" 
+                           class="btn btn-secondary">
+                            <i class="fas fa-arrow-right me-2"></i>
+                            رجوع
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="uploadBtn">
+                            <i class="fas fa-upload me-2"></i>
+                            رفع الملف
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- الملفات الموجودة -->
+        {% if deliverable.deliverable_files.exists %}
+        <div class="card existing-files fade-in">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    الملفات المرفوعة سابقاً
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for file in deliverable.deliverable_files.all %}
+                <div class="existing-file-item">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <i class="fas fa-file-{{ file.get_file_icon }} me-2 text-primary"></i>
+                            <strong>{{ file.title }}</strong>
+                            <span class="badge bg-secondary ms-2">الإصدار {{ file.version }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>
+                                {{ file.uploaded_by.get_full_name }}
+                            </small>
+                        </div>
+                        <div class="col-md-3 text-end">
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ file.uploaded_at|date:"Y-m-d H:i" }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if file.description %}
+                    <div class="mt-2">
+                        <small class="text-muted">{{ file.description }}</small>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileUploadArea = document.getElementById('fileUploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const selectedFile = document.getElementById('selectedFile');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const fileIcon = document.getElementById('fileIcon');
+    const removeFile = document.getElementById('removeFile');
+    const uploadForm = document.getElementById('uploadForm');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    // النقر على منطقة الرفع
+    fileUploadArea.addEventListener('click', function() {
+        fileInput.click();
+    });
+
+    // السحب والإفلات
+    fileUploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+
+    fileUploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+
+    fileUploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect(files[0]);
+        }
+    });
+
+    // اختيار الملف
+    fileInput.addEventListener('change', function(e) {
+        if (this.files && this.files[0]) {
+            handleFileSelect(this.files[0]);
+        }
+    });
+
+    // إزالة الملف
+    removeFile.addEventListener('click', function() {
+        fileInput.value = '';
+        selectedFile.classList.remove('show');
+        document.getElementById('title').value = '';
+    });
+
+    // معالجة اختيار الملف
+    function handleFileSelect(file) {
+        // التحقق من الحجم (50 ميجابايت)
+        const maxSize = 50 * 1024 * 1024;
+        if (file.size > maxSize) {
+            alert('حجم الملف يجب أن يكون أقل من 50 ميجابايت');
+            fileInput.value = '';
+            return;
+        }
+
+        // عرض معلومات الملف
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        
+        // تحديد الأيقونة حسب نوع الملف
+        const extension = file.name.split('.').pop().toLowerCase();
+        const iconMap = {
+            'pdf': 'pdf',
+            'doc': 'word', 'docx': 'word',
+            'xls': 'excel', 'xlsx': 'excel',
+            'ppt': 'powerpoint', 'pptx': 'powerpoint',
+            'jpg': 'image', 'jpeg': 'image', 'png': 'image', 'gif': 'image',
+            'zip': 'archive', 'rar': 'archive', '7z': 'archive'
+        };
+        
+        const iconType = iconMap[extension] || 'alt';
+        fileIcon.className = `fas fa-file-${iconType} file-icon`;
+        
+        selectedFile.classList.add('show');
+        
+        // اقتراح عنوان للملف
+        if (!document.getElementById('title').value) {
+            const suggestedTitle = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById('title').value = suggestedTitle;
+        }
+    }
+
+    // تنسيق حجم الملف
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 بايت';
+        const k = 1024;
+        const sizes = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    // محاكاة رفع الملف مع شريط التقدم
+    uploadForm.addEventListener('submit', function(e) {
+        // إظهار شريط التقدم
+        progressContainer.classList.add('show');
+        uploadBtn.disabled = true;
+        uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> جاري الرفع...';
+        
+        // محاكاة التقدم (في الواقع ستحتاج لاستخدام XMLHttpRequest أو Fetch API)
+        let progress = 0;
+        const interval = setInterval(function() {
+            progress += Math.random() * 20;
+            if (progress > 100) progress = 100;
+            
+            progressBar.style.width = progress + '%';
+            progressBar.textContent = Math.round(progress) + '%';
+            
+            if (progress >= 100) {
+                clearInterval(interval);
+                // سيتم الإرسال الفعلي للنموذج
+            }
+        }, 200);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}إدارة المشاريع{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">إدارة المشاريع</h1>
+            <p class="text-muted">إدارة وتتبع جميع المشاريع الاستشارية</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'add_project' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>إضافة مشروع جديد
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for stat in project_stats %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="card-title">{{ stat.project.title }}</h5>
+                            <p class="text-muted mb-2">{{ stat.project.organization.name }}</p>
+                            <small class="text-muted">المستشار: {{ stat.project.consultant.get_full_name }}</small>
+                        </div>
+                        <div class="indicator" data-percentage="{{ stat.completion }}" style="--percentage: {{ stat.completion }}; --current-color: {{ stat.color }}; width: 60px; height: 60px;">
+                            <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">{{ stat.completion|floatformat:0 }}%</div>
+                        </div>
+                    </div>
+
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <small class="text-muted">محاور رئيسية</small>
+                            <h6 class="text-primary">{{ stat.main_axes_count }}</h6>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">مخرجات</small>
+                            <h6 class="text-warning">{{ stat.deliverables_count }}</h6>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <small class="text-muted">من {{ stat.project.start_date|date:"d/m/Y" }} إلى {{ stat.project.end_date|date:"d/m/Y" }}</small>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="btn-group w-100">
+                        <a href="{% url 'project_detail' stat.project.id %}" class="btn btn-outline-primary btn-sm">عرض</a>
+                        <a href="{% url 'edit_project' stat.project.id %}" class="btn btn-outline-warning btn-sm">تعديل</a>
+                        <a href="{% url 'add_main_axis' stat.project.id %}" class="btn btn-outline-success btn-sm">محور</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">لا توجد مشاريع</h4>
+                <p class="text-muted">ابدأ بإضافة مشروع جديد</p>
+                <a href="{% url 'add_project' %}" class="btn btn-primary">إضافة مشروع</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

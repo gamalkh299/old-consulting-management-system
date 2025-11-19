@@ -1,0 +1,1267 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block title %}التقويم الأسبوعي{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* التصميم العام */
+    .calendar-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 30px 0;
+        margin: -30px -30px 30px -30px;
+        color: white;
+    }
+
+    .calendar-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .calendar-header h1 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .week-navigation {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 30px;
+        margin-top: 20px;
+    }
+
+    .week-navigation button {
+        background: rgba(255,255,255,0.2);
+        border: 2px solid rgba(255,255,255,0.3);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .week-navigation button:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .current-week-display {
+        font-size: 1.2rem;
+        font-weight: 600;
+        padding: 10px 30px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 30px;
+    }
+
+    /* شبكة التقويم */
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 15px;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+
+    /* خلايا الأيام */
+    .day-cell {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 15px;
+        min-height: 400px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .day-cell:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(102,126,234,0.2);
+    }
+
+    .day-cell.today {
+        background: linear-gradient(135deg, #fff 0%, #e8f0ff 100%);
+        border: 2px solid #667eea;
+    }
+
+    .day-cell.weekend {
+        background: #fef6f6;
+    }
+
+    .day-header {
+        padding: 10px;
+        margin: -15px -15px 15px -15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-align: center;
+        border-radius: 15px 15px 0 0;
+    }
+
+    .day-cell.today .day-header {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+    }
+
+    .day-cell.weekend .day-header {
+        background: linear-gradient(135deg, #fc8181 0%, #f56565 100%);
+    }
+
+    .day-name {
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+
+    .day-date {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    /* المهام */
+    .tasks-container {
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 5px;
+    }
+
+    .tasks-container::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .tasks-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    .tasks-container::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 10px;
+    }
+
+    .task-item {
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 8px;
+        border-left: 4px solid;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .task-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .task-item.task { border-left-color: #667eea; }
+    .task-item.meeting { border-left-color: #f6ad55; }
+    .task-item.deliverable { border-left-color: #48bb78; }
+    .task-item.creative { border-left-color: #ed64a6; }
+    .task-item.review { border-left-color: #4299e1; }
+    .task-item.research { border-left-color: #9f7aea; }
+
+    .task-item.completed {
+        opacity: 0.7;
+        background: #f0f0f0;
+    }
+
+    .task-item.completed::after {
+        content: '✓';
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #48bb78;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+
+    .task-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #2d3748;
+        margin-bottom: 3px;
+    }
+
+    .task-time {
+        font-size: 0.75rem;
+        color: #718096;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .task-priority {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-left: 5px;
+    }
+
+    .priority-high { background: #feb2b2; color: #742a2a; }
+    .priority-medium { background: #fbd38d; color: #744210; }
+    .priority-low { background: #c6f6d5; color: #22543d; }
+
+    /* زر إضافة مهمة */
+    .add-task-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-top: 10px;
+        width: 100%;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .add-task-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102,126,234,0.3);
+    }
+
+    /* قسم الملخص */
+    .summary-section {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 30px;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    .summary-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .summary-card-title {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #2d3748;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .summary-card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .icon-tasks { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .icon-files { background: linear-gradient(135deg, #48bb78 0%, #38a169 100%); color: white; }
+    .icon-stats { background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); color: white; }
+    .icon-upcoming { background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%); color: white; }
+
+    .summary-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .summary-list-item {
+        padding: 10px;
+        margin-bottom: 8px;
+        background: #f7fafc;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.3s ease;
+    }
+
+    .summary-list-item:hover {
+        background: #edf2f7;
+        transform: translateX(5px);
+    }
+
+    .progress-bar-container {
+        width: 100%;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.5s ease;
+    }
+
+    /* نافذة إضافة مهمة سريعة */
+    .quick-add-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .quick-add-modal.show {
+        display: flex;
+    }
+
+    .quick-add-content {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .quick-add-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .quick-add-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #2d3748;
+    }
+
+    .close-modal {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        color: #a0aec0;
+        cursor: pointer;
+        transition: color 0.3s ease;
+    }
+
+    .close-modal:hover {
+        color: #e53e3e;
+    }
+
+    .quick-add-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #4a5568;
+        font-size: 0.9rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 10px 15px;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .btn-submit {
+        flex: 1;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102,126,234,0.3);
+    }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 12px;
+        background: #e2e8f0;
+        color: #4a5568;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-cancel:hover {
+        background: #cbd5e0;
+    }
+
+    /* إحصائيات سريعة */
+    .quick-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: #718096;
+        margin-top: 5px;
+    }
+
+    /* الرسوم المتحركة */
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .day-cell {
+        animation: slideIn 0.5s ease forwards;
+    }
+
+    .day-cell:nth-child(1) { animation-delay: 0.05s; }
+    .day-cell:nth-child(2) { animation-delay: 0.1s; }
+    .day-cell:nth-child(3) { animation-delay: 0.15s; }
+    .day-cell:nth-child(4) { animation-delay: 0.2s; }
+    .day-cell:nth-child(5) { animation-delay: 0.25s; }
+    .day-cell:nth-child(6) { animation-delay: 0.3s; }
+    .day-cell:nth-child(7) { animation-delay: 0.35s; }
+
+    /* التوافق مع الجوال */
+    @media (max-width: 768px) {
+        .calendar-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .day-cell {
+            min-height: 200px;
+        }
+
+        .summary-section {
+            grid-template-columns: 1fr;
+        }
+
+        .calendar-header h1 {
+            font-size: 1.8rem;
+        }
+
+        .week-navigation {
+            flex-direction: column;
+            gap: 10px;
+        }
+    }
+
+    /* تحسينات إضافية */
+    .deliverable-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-left: 5px;
+    }
+
+    .form-group select optgroup {
+        font-weight: bold;
+        color: #667eea;
+        background: #f7fafc;
+    }
+
+    .form-group select option {
+        padding: 8px;
+        font-size: 0.95rem;
+    }
+
+    .weekend-indicator {
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        background: #fc8181;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-size: 0.65rem;
+        font-weight: bold;
+    }
+
+    .task-item.has-deliverable {
+        background: linear-gradient(135deg, #fff 0%, #f0fdf4 100%);
+        border-left-color: #48bb78;
+        border-left-width: 5px;
+    }
+
+    .quick-add-modal select option[value=""] {
+        color: #a0aec0;
+        font-style: italic;
+    }
+
+    .stats-summary {
+        background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 20px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+    }
+
+    .stats-summary-item {
+        text-align: center;
+    }
+
+    .stats-summary-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #2d3748;
+    }
+
+    .stats-summary-label {
+        font-size: 0.85rem;
+        color: #718096;
+        margin-top: 5px;
+    }
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+        }
+        70% {
+            box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+        }
+        100% {
+            box-shadow: 0 0 0 0 rgba(102, 126, 234, 0);
+        }
+    }
+
+    .today-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #48bb78;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        animation: pulse 2s infinite;
+    }
+
+    .stat-progress {
+        margin-top: 10px;
+    }
+
+    .stat-progress-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 5px;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="calendar-container">
+    <div class="container">
+        <div class="calendar-header">
+            <h1><i class="fas fa-calendar-week me-3"></i>التقويم الأسبوعي</h1>
+            <p class="mb-0">إدارة المهام والأنشطة الأسبوعية</p>
+
+            <div class="week-navigation">
+                <button onclick="navigateWeek('prev')">
+                    <i class="fas fa-chevron-right me-2"></i>
+                    الأسبوع السابق
+                </button>
+
+                <div class="current-week-display">
+                    {{ week_start|date:"d/m/Y" }} - {{ week_end|date:"d/m/Y" }}
+                </div>
+
+                <button onclick="navigateWeek('next')">
+                    الأسبوع التالي
+                    <i class="fas fa-chevron-left ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- الإحصائيات السريعة -->
+    <div class="quick-stats">
+        <div class="stat-card">
+            <div class="stat-value">{{ daily_tasks.count }}</div>
+            <div class="stat-label">إجمالي المهام</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">
+                {% for task in daily_tasks %}{% if task.is_completed %}{% endif %}{% endfor %}
+                {{ daily_tasks|length }}
+            </div>
+            <div class="stat-label">مهام مكتملة</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">
+                {{ daily_tasks|length }}
+            </div>
+            <div class="stat-label">مهام قيد التنفيذ</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ weekly_plan.id|default:"1" }}</div>
+            <div class="stat-label">رقم الأسبوع</div>
+        </div>
+    </div>
+
+    <!-- شبكة التقويم -->
+    <div class="calendar-grid">
+        {% for day, tasks in days_tasks.items %}
+        <div class="day-cell {% if day == today %}today{% endif %} {% if day.weekday == 5 or day.weekday == 6 %}weekend{% endif %}">
+            <div class="day-header">
+                <div class="day-name">
+                    {% if day.weekday == 0 %}الاثنين
+                    {% elif day.weekday == 1 %}الثلاثاء
+                    {% elif day.weekday == 2 %}الأربعاء
+                    {% elif day.weekday == 3 %}الخميس
+                    {% elif day.weekday == 4 %}الجمعة
+                    {% elif day.weekday == 5 %}السبت
+                    {% else %}الأحد{% endif %}
+                </div>
+                <div class="day-date">{{ day|date:"d/m" }}</div>
+            </div>
+
+            {% if day == today %}
+            <span class="today-badge">اليوم</span>
+            {% endif %}
+
+            {% if day.weekday == 5 or day.weekday == 6 %}
+            <span class="weekend-indicator">عطلة</span>
+            {% endif %}
+
+            <div class="tasks-container">
+                {% for task in tasks %}
+                <div class="task-item {{ task.task_type }} {% if task.is_completed %}completed{% endif %} {% if task.deliverable %}has-deliverable{% endif %}"
+                     onclick="viewTaskDetails({{ task.id }})"
+                     data-task-id="{{ task.id }}">
+                    <div class="task-title">
+                        <i class="fas fa-{% if task.task_type == 'meeting' %}users{% elif task.task_type == 'deliverable' %}file-alt{% elif task.task_type == 'creative' %}lightbulb{% elif task.task_type == 'review' %}search{% elif task.task_type == 'research' %}microscope{% else %}tasks{% endif %} me-1"></i>
+                        {{ task.title|truncatechars:30 }}
+                        {% if task.priority == 'high' %}
+                        <span class="task-priority priority-high">عاجل</span>
+                        {% elif task.priority == 'medium' %}
+                        <span class="task-priority priority-medium">متوسط</span>
+                        {% endif %}
+                    </div>
+                    <div class="task-time">
+                        <i class="fas fa-clock"></i>
+                        {% if task.estimated_hours %}
+                        {{ task.estimated_hours }} ساعة
+                        {% else %}
+                        غير محدد
+                        {% endif %}
+                    </div>
+                    {% if task.deliverable %}
+                    <div class="deliverable-indicator">
+                        <i class="fas fa-link"></i>
+                        {{ task.deliverable.title|truncatechars:20 }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-calendar-times fa-2x mb-2"></i>
+                    <p class="mb-0">لا توجد مهام</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button class="add-task-btn" onclick="openQuickAdd('{{ day|date:'Y-m-d' }}')">
+                <i class="fas fa-plus"></i>
+                إضافة مهمة
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- قسم الملخصات -->
+    <div class="summary-section">
+        <!-- مهام الأسبوع -->
+        <div class="summary-card">
+            <div class="summary-card-header">
+                <div class="summary-card-title">
+                    <div class="summary-card-icon icon-tasks">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    مهام الأسبوع
+                </div>
+                <span class="badge bg-primary">{{ daily_tasks.count }}</span>
+            </div>
+            <ul class="summary-list">
+                {% for task in daily_tasks|slice:":5" %}
+                <li class="summary-list-item">
+                    <div>
+                        <strong>{{ task.title|truncatechars:25 }}</strong>
+                        <br>
+                        <small class="text-muted">{{ task.date|date:"d/m" }}</small>
+                    </div>
+                    {% if task.is_completed %}
+                    <span class="badge bg-success">مكتمل</span>
+                    {% else %}
+                    <span class="badge bg-warning">قيد التنفيذ</span>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="text-center text-muted py-3">لا توجد مهام</li>
+                {% endfor %}
+            </ul>
+            {% if daily_tasks.count > 5 %}
+            <div class="text-center mt-3">
+                <a href="#" class="text-primary">عرض جميع المهام ({{ daily_tasks.count }})</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- الملفات المرفوعة -->
+        <div class="summary-card">
+            <div class="summary-card-header">
+                <div class="summary-card-title">
+                    <div class="summary-card-icon icon-files">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    الملفات المرفوعة
+                </div>
+                <span class="badge bg-success">0</span>
+            </div>
+            <ul class="summary-list">
+                {% for task in daily_tasks %}
+                    {% for file in task.files.all|slice:":3" %}
+                    <li class="summary-list-item">
+                        <div>
+                            <strong>{{ file.title|truncatechars:25 }}</strong>
+                            <br>
+                            <small class="text-muted">{{ file.uploaded_at|date:"d/m H:i" }}</small>
+                        </div>
+                        <a href="{% url 'download_file' file.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </li>
+                    {% endfor %}
+                {% empty %}
+                <li class="text-center text-muted py-3">لا توجد ملفات مرفوعة</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- إحصائيات الأداء -->
+        <div class="summary-card">
+            <div class="summary-card-header">
+                <div class="summary-card-title">
+                    <div class="summary-card-icon icon-stats">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    إحصائيات الأداء
+                </div>
+            </div>
+            <div class="stat-progress">
+                <div class="stat-progress-label">
+                    <span>نسبة الإنجاز</span>
+                    <strong id="completionPercentage">0%</strong>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="row text-center mt-3">
+                <div class="col-4">
+                    <div class="text-success fw-bold" id="completedCount">0</div>
+                    <small>مكتمل</small>
+                </div>
+                <div class="col-4">
+                    <div class="text-warning fw-bold" id="inProgressCount">0</div>
+                    <small>جاري</small>
+                </div>
+                <div class="col-4">
+                    <div class="text-danger fw-bold" id="pendingCount">0</div>
+                    <small>لم يبدأ</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- المهام القادمة -->
+        <div class="summary-card">
+            <div class="summary-card-header">
+                <div class="summary-card-title">
+                    <div class="summary-card-icon icon-upcoming">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    المهام القادمة
+                </div>
+            </div>
+            <ul class="summary-list">
+                {% for task in daily_tasks %}
+                    {% if task.date > today and not task.is_completed %}
+                    <li class="summary-list-item">
+                        <div>
+                            <strong>{{ task.title|truncatechars:25 }}</strong>
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-day"></i> {{ task.date|date:"l d/m" }}
+                            </small>
+                        </div>
+                        <span class="badge bg-info">{{ task.get_task_type_display }}</span>
+                    </li>
+                    {% endif %}
+                {% empty %}
+                <li class="text-center text-muted py-3">لا توجد مهام قادمة</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة إضافة مهمة سريعة -->
+<div class="quick-add-modal" id="quickAddModal">
+    <div class="quick-add-content">
+        <div class="quick-add-header">
+            <h3 class="quick-add-title">إضافة مهمة جديدة</h3>
+            <button class="close-modal" onclick="closeQuickAdd()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form class="quick-add-form" id="quickAddForm" onsubmit="submitQuickTask(event)">
+            {% csrf_token %}
+            <input type="hidden" id="taskDate" name="date">
+
+            <div class="form-group">
+                <label for="taskTitle">عنوان المهمة *</label>
+                <input type="text" id="taskTitle" name="title" required placeholder="أدخل عنوان المهمة">
+            </div>
+
+            <div class="form-group">
+                <label for="taskDeliverable">المخرج المرتبط</label>
+                <select id="taskDeliverable" name="deliverable_id">
+                    <option value="">-- اختر المخرج (اختياري) --</option>
+                    {% for project in user_projects %}
+                        <optgroup label="{{ project.title }}">
+                        {% for axis in project.main_axes.all %}
+                            {% for sub_axis in axis.sub_axes.all %}
+                                {% for activity in sub_axis.activities.all %}
+                                    {% for deliverable in activity.deliverables.all %}
+                                        {% if deliverable.executing_consultant == user or deliverable.main_responsible == user %}
+                                        <option value="{{ deliverable.id }}">
+                                            {{ deliverable.title }} ({{ deliverable.completion_percentage }}%)
+                                        </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endfor %}
+                            {% endfor %}
+                        {% endfor %}
+                        </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="taskType">نوع المهمة</label>
+                <select id="taskType" name="task_type">
+                    <option value="task">مهمة عادية</option>
+                    <option value="meeting">اجتماع</option>
+                    <option value="deliverable">تسليم مخرج</option>
+                    <option value="creative">مهمة إبداعية</option>
+                    <option value="review">مراجعة</option>
+                    <option value="research">بحث ودراسة</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="taskPriority">الأولوية</label>
+                <select id="taskPriority" name="priority">
+                    <option value="low">منخفض</option>
+                    <option value="medium" selected>متوسط</option>
+                    <option value="high">عالي</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="taskHours">الساعات المقدرة</label>
+                <input type="number" id="taskHours" name="estimated_hours" step="0.5" min="0.5" placeholder="مثال: 2.5">
+            </div>
+
+            <div class="form-group">
+                <label for="taskDescription">الوصف</label>
+                <textarea id="taskDescription" name="description" rows="3" placeholder="وصف المهمة (اختياري)"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save me-2"></i>
+                    حفظ المهمة
+                </button>
+                <button type="button" class="btn-cancel" onclick="closeQuickAdd()">
+                    إلغاء
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// حساب الإحصائيات عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    calculateStats();
+    initDragAndDrop();
+});
+
+// حساب إحصائيات المهام
+function calculateStats() {
+    const tasks = document.querySelectorAll('.task-item');
+    let completed = 0;
+    let inProgress = 0;
+    let pending = 0;
+
+    tasks.forEach(task => {
+        if (task.classList.contains('completed')) {
+            completed++;
+        } else {
+            // يمكنك إضافة منطق إضافي للتمييز بين قيد التنفيذ ولم يبدأ
+            inProgress++;
+        }
+    });
+
+    const total = tasks.length;
+    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    // تحديث العناصر
+    document.getElementById('completedCount').textContent = completed;
+    document.getElementById('inProgressCount').textContent = inProgress;
+    document.getElementById('pendingCount').textContent = pending;
+    document.getElementById('completionPercentage').textContent = percentage + '%';
+    document.getElementById('progressBar').style.width = percentage + '%';
+}
+
+// التنقل بين الأسابيع
+function navigateWeek(direction) {
+    const currentWeek = '{{ week_start|date:"Y-m-d" }}';
+    const currentDate = new Date(currentWeek);
+
+    if (direction === 'prev') {
+        currentDate.setDate(currentDate.getDate() - 7);
+    } else {
+        currentDate.setDate(currentDate.getDate() + 7);
+    }
+
+    const year = currentDate.getFullYear();
+    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+    const day = String(currentDate.getDate()).padStart(2, '0');
+    const weekParam = `${year}-${month}-${day}`;
+
+    window.location.href = `{% url 'weekly_calendar' %}?week=${weekParam}`;
+}
+
+// فتح نافذة إضافة مهمة سريعة
+function openQuickAdd(date) {
+    document.getElementById('taskDate').value = date;
+    document.getElementById('quickAddModal').classList.add('show');
+}
+
+// إغلاق نافذة إضافة مهمة
+function closeQuickAdd() {
+    document.getElementById('quickAddModal').classList.remove('show');
+    document.getElementById('quickAddForm').reset();
+}
+
+// إرسال المهمة السريعة
+function submitQuickTask(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const data = Object.fromEntries(formData.entries());
+
+    // التحقق من ربط المخرج عند اختيار نوع "تسليم مخرج"
+    if (data.task_type === 'deliverable' && !data.deliverable_id) {
+        showNotification('warning', 'يجب اختيار المخرج عند تحديد نوع المهمة كتسليم مخرج');
+        return;
+    }
+
+    // إرسال البيانات عبر AJAX
+    fetch('{% url "api_quick_task_add" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            showNotification('success', 'تم إضافة المهمة بنجاح');
+            closeQuickAdd();
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            showNotification('error', result.error || 'حدث خطأ في إضافة المهمة');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('error', 'حدث خطأ في الاتصال');
+    });
+}
+
+// تحديث نوع المهمة عند اختيار المخرج
+document.getElementById('taskDeliverable').addEventListener('change', function() {
+    if (this.value) {
+        document.getElementById('taskType').value = 'deliverable';
+    }
+});
+
+// تحديث متطلبات المخرج عند تغيير نوع المهمة
+document.getElementById('taskType').addEventListener('change', function() {
+    const deliverableSelect = document.getElementById('taskDeliverable');
+    if (this.value === 'deliverable') {
+        deliverableSelect.required = true;
+        deliverableSelect.parentElement.querySelector('label').innerHTML = 'المخرج المرتبط *';
+    } else {
+        deliverableSelect.required = false;
+        deliverableSelect.parentElement.querySelector('label').innerHTML = 'المخرج المرتبط';
+    }
+});
+
+// عرض تفاصيل المهمة
+function viewTaskDetails(taskId) {
+    window.location.href = `{% url 'task_details' 0 %}`.replace('0', taskId);
+}
+
+// دالة الحصول على CSRF Token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// عرض الإشعارات
+function showNotification(type, message) {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+    notification.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 10000; min-width: 300px;';
+    notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+
+// السحب والإفلات للمهام
+function initDragAndDrop() {
+    const tasks = document.querySelectorAll('.task-item');
+    const days = document.querySelectorAll('.day-cell');
+
+    tasks.forEach(task => {
+        task.draggable = true;
+
+        task.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('taskId', task.dataset.taskId);
+            task.classList.add('dragging');
+        });
+
+        task.addEventListener('dragend', () => {
+            task.classList.remove('dragging');
+        });
+    });
+
+    days.forEach(day => {
+        day.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            day.classList.add('drag-over');
+        });
+
+        day.addEventListener('dragleave', () => {
+            day.classList.remove('drag-over');
+        });
+
+        day.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const taskId = e.dataTransfer.getData('taskId');
+            const dateButton = day.querySelector('.add-task-btn');
+            if (dateButton) {
+                const onclickAttr = dateButton.getAttribute('onclick');
+                const dateMatch = onclickAttr.match(/'([^']+)'/);
+                if (dateMatch) {
+                    const newDate = dateMatch[1];
+                    moveTask(taskId, newDate);
+                }
+            }
+            day.classList.remove('drag-over');
+        });
+    });
+}
+
+// نقل المهمة لتاريخ آخر
+function moveTask(taskId, newDate) {
+    fetch('{% url "api_task_status_update" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            task_id: taskId,
+            date: newDate
+        })
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            showNotification('success', 'تم نقل المهمة بنجاح');
+            setTimeout(() => location.reload(), 1000);
+        }
+    });
+}
+
+// اختصارات لوحة المفاتيح
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        const today = '{{ today|date:"Y-m-d" }}';
+        openQuickAdd(today);
+    }
+
+    if (e.key === 'Escape') {
+        closeQuickAdd();
+    }
+
+    if (e.altKey && e.key === 'ArrowRight') {
+        navigateWeek('prev');
+    }
+    if (e.altKey && e.key === 'ArrowLeft') {
+        navigateWeek('next');
+    }
+});
+</script>
+
+<style>
+/* أنماط إضافية للسحب والإفلات */
+.task-item.dragging {
+    opacity: 0.5;
+    cursor: move;
+}
+
+.day-cell.drag-over {
+    background: #e8f0ff;
+    border: 2px dashed #667eea;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}لوحة تحكم مدير الاستشارات{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">مرحباً {{ user.get_full_name|default:user.username }}</h1>
+            <p class="text-muted">لوحة تحكم مدير الاستشارات</p>
+        </div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ project_stats|length }}</h2>
+                    <h5 class="card-title">إجمالي المشاريع</h5>
+                    <p class="text-muted">مشروع نشط</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">{{ consultant_stats|length }}</h2>
+                    <h5 class="card-title">المستشارين</h5>
+                    <p class="text-muted">مستشار نشط</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning position-relative">
+                        {{ emergency_tasks|length }}
+                        {% if emergency_tasks %}
+                        <span class="notification-badge">!</span>
+                        {% endif %}
+                    </h2>
+                    <h5 class="card-title">المهام الطارئة</h5>
+                    <p class="text-muted">قيد الانتظار</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-info position-relative">
+                        <i class="fas fa-upload"></i>
+                        {% if recent_uploads %}
+                        <span class="notification-badge">{{ recent_uploads|length }}</span>
+                        {% endif %}
+                    </h2>
+                    <h5 class="card-title">ملفات جديدة</h5>
+                    <p class="text-muted">مرفوعة حديثاً</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مؤشرات أداء المشاريع -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-project-diagram me-2"></i>مؤشرات أداء المشاريع</h4>
+                    <a href="{% url 'manage_projects' %}" class="btn btn-outline-primary btn-sm">إدارة المشاريع</a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for stat in project_stats %}
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-start border-4" style="border-color: {{ stat.color }} !important;">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="card-title mb-1">{{ stat.project.title }}</h6>
+                                            <small class="text-muted">{{ stat.project.consultant.get_full_name }}</small>
+                                        </div>
+                                        <div class="indicator" data-percentage="{{ stat.completion }}" style="--percentage: {{ stat.completion }}; --current-color: {{ stat.color }}; width: 50px; height: 50px;">
+                                            <div class="indicator-value" style="width: 35px; height: 35px; font-size: 0.8rem;">{{ stat.completion|floatformat:0 }}%</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مؤشرات أداء المستشارين -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-users me-2"></i>أداء المستشارين</h4>
+                    <a href="{% url 'reports' %}" class="btn btn-outline-primary btn-sm">التقارير التفصيلية</a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for consultant_data in consultant_stats %}
+                        <div class="col-md-6 col-lg-3 mb-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <div class="indicator mb-2" data-percentage="{{ consultant_data.avg_completion }}" style="--percentage: {{ consultant_data.avg_completion }}; --current-color: {{ consultant_data.color }}; width: 60px; height: 60px; margin: 0 auto;">
+                                        <div class="indicator-value" style="width: 45px; height: 45px; font-size: 0.8rem;">{{ consultant_data.avg_completion|floatformat:0 }}%</div>
+                                    </div>
+                                    <h6 class="card-title">{{ consultant_data.consultant.get_full_name }}</h6>
+                                    <p class="text-muted mb-0">{{ consultant_data.projects_count }} مشروع</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- المهام الطارئة والملفات الجديدة -->
+    <div class="row">
+        {% if emergency_tasks %}
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>المهام الطارئة</h5>
+                </div>
+                <div class="card-body">
+                    {% for task in emergency_tasks %}
+                    <div class="alert alert-warning d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <h6 class="mb-1">{{ task.title }}</h6>
+                            <small class="text-muted">{{ task.consultant.get_full_name }}</small>
+                        </div>
+                        <span class="badge bg-{{ task.priority == 'high' and 'danger' or task.priority == 'medium' and 'warning' or 'secondary' }}">
+                            {{ task.get_priority_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'emergency_tasks' %}" class="btn btn-sm btn-outline-warning">عرض جميع المهام</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if recent_uploads %}
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-upload me-2"></i>الملفات المرفوعة حديثاً</h5>
+                </div>
+                <div class="card-body">
+                    {% for file in recent_uploads %}
+                    <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                        <div>
+                            <h6 class="mb-0">{{ file.title }}</h6>
+                            <small class="text-muted">{{ file.daily_task.weekly_plan.consultant.get_full_name }}</small>
+                        </div>
+                        <small class="text-muted">{{ file.uploaded_at|date:"d/m H:i" }}</small>
+                    </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'file_list' %}" class="btn btn-sm btn-outline-info">عرض جميع الملفات</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

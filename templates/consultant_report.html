@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}تقرير أداء المستشار{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">تقرير أداء المستشار</h1>
+            <p class="text-muted">{{ consultant.get_full_name }} - تحليل شامل للأداء</p>
+        </div>
+    </div>
+
+    <!-- معلومات المستشار -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-circle fa-4x text-primary mb-3"></i>
+                    <h4>{{ consultant.get_full_name }}</h4>
+                    <p class="text-muted">{{ consultant.email }}</p>
+                    <span class="badge bg-primary">{{ consultant.get_user_type_display }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-success">{{ performance_data|length }}</h2>
+                            <h5>المشاريع</h5>
+                            <p class="text-muted">مشروع نشط</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-primary">{{ completed_tasks }}</h2>
+                            <h5>المهام المكتملة</h5>
+                            <p class="text-muted">هذا الشهر</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="card-body text-center">
+                            <h2 class="text-warning">{{ avg_completion|floatformat:1 }}%</h2>
+                            <h5>متوسط الإنجاز</h5>
+                            <p class="text-muted">عام</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقدم المشاريع -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>تقدم المشاريع</h5>
+                </div>
+                <div class="card-body">
+                    {% for project_data in performance_data %}
+                    <div class="row align-items-center mb-3">
+                        <div class="col-md-6">
+                            <h6>{{ project_data.project.title }}</h6>
+                            <small class="text-muted">{{ project_data.project.organization.name }}</small>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="progress">
+                                <div class="progress-bar" style="width: {{ project_data.completion }}%; background-color: {{ project_data.color }};"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <span class="badge" style="background-color: {{ project_data.color }};">{{ project_data.completion|floatformat:1 }}%</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">لا توجد مشاريع</h5>
+                        <p class="text-muted">لم يتم تعيين مشاريع لهذا المستشار بعد</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

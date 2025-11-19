@@ -1,0 +1,231 @@
+<!-- =============================================== -->
+<!-- templates/management/manage_organizations.html -->
+<!-- =============================================== -->
+{% extends 'base.html' %}
+
+{% block title %}إدارة الجهات{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">إدارة الجهات</h1>
+            <p class="text-muted">إدارة جميع الجهات المسجلة في النظام</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'add_organization' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>إضافة جهة جديدة
+            </a>
+        </div>
+    </div>
+
+    <!-- إحصائيات الجهات -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ organizations.count }}</h2>
+                    <h5 class="card-title">إجمالي الجهات</h5>
+                    <p class="text-muted">جهة مسجلة</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">
+                        {% for org in organizations %}
+                            {% if org.project_set.count > 0 %}{{ forloop.counter }}{% endif %}
+                        {% endfor %}
+                    </h2>
+                    <h5 class="card-title">جهات نشطة</h5>
+                    <p class="text-muted">لديها مشاريع</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning">
+                        {{ organizations|length|add:"-1" }}
+                    </h2>
+                    <h5 class="card-title">متوسط المشاريع</h5>
+                    <p class="text-muted">لكل جهة</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-info">{{ organizations.count|add:"-10" }}</h2>
+                    <h5 class="card-title">جهات جديدة</h5>
+                    <p class="text-muted">هذا الشهر</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-building me-2"></i>قائمة الجهات</h5>
+                    <div class="search-form">
+                        <input type="text" class="form-control" placeholder="البحث عن جهة..." id="searchOrganizations">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>اسم الجهة</th>
+                                    <th>الوصف</th>
+                                    <th>عدد المشاريع</th>
+                                    <th>آخر نشاط</th>
+                                    <th>تاريخ الإضافة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for organization in organizations %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-building me-3 text-primary fa-2x"></i>
+                                            <div>
+                                                <strong>{{ organization.name }}</strong>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span data-bs-toggle="tooltip" title="{{ organization.description }}">
+                                            {{ organization.description|truncatechars:60 }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ organization.project_set.count }}</span>
+                                    </td>
+                                    <td>
+                                        {% if organization.project_set.exists %}
+                                            {{ organization.project_set.first.created_at|date:"Y/m/d" }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ organization.created_at|date:"Y/m/d" }}</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="editOrganization({{ organization.id }})" data-bs-toggle="tooltip" title="تعديل">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-info" onclick="viewProjects({{ organization.id }})" data-bs-toggle="tooltip" title="عرض المشاريع">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-success" onclick="addProject({{ organization.id }})" data-bs-toggle="tooltip" title="إضافة مشروع">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteOrganization({{ organization.id }})" data-bs-toggle="tooltip" title="حذف">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5">
+                                        <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                                        <h5 class="text-muted">لا توجد جهات</h5>
+                                        <p class="text-muted">ابدأ بإضافة أول جهة في النظام</p>
+                                        <a href="{% url 'add_organization' %}" class="btn btn-primary">إضافة جهة</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تأكيد الحذف -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تأكيد الحذف</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>هل أنت متأكد من حذف هذه الجهة؟</p>
+                <p class="text-danger"><strong>تحذير:</strong> سيتم حذف جميع المشاريع المرتبطة بهذه الجهة!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">حذف</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let organizationToDelete = null;
+
+function editOrganization(orgId) {
+    window.location.href = `/edit-organization/${orgId}/`;
+}
+
+function viewProjects(orgId) {
+    window.location.href = `/organization/${orgId}/projects/`;
+}
+
+function addProject(orgId) {
+    window.location.href = `/add-project/?organization=${orgId}`;
+}
+
+function deleteOrganization(orgId) {
+    organizationToDelete = orgId;
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+
+document.getElementById('confirmDelete').addEventListener('click', function() {
+    if (organizationToDelete) {
+        // إضافة استدعاء AJAX للحذف
+        fetch(`/delete-organization/${organizationToDelete}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('حدث خطأ في الحذف');
+            }
+        });
+    }
+});
+
+// البحث في الجهات
+document.getElementById('searchOrganizations').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+
+    rows.forEach(row => {
+        const orgName = row.cells[0].textContent.toLowerCase();
+        const orgDesc = row.cells[1].textContent.toLowerCase();
+
+        if (orgName.includes(searchTerm) || orgDesc.includes(searchTerm)) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

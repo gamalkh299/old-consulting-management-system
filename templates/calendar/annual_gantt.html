@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}الجانت تشارت السنوي{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">الجانت تشارت السنوي</h1>
+            <p class="text-muted">عرض تقدم الخطة السنوية - {{ project.title }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'weekly_calendar' %}" class="btn btn-outline-primary">
+                <i class="fas fa-calendar-week me-2"></i>التقويم الأسبوعي
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-chart-gantt me-2"></i>مخطط الأنشطة الزمني</h4>
+        </div>
+        <div class="card-body">
+            <div id="gantt_here" style="width:100%; height:500px;"></div>
+        </div>
+    </div>
+
+    <!-- معلومات إضافية -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">{{ activities.count }}</h3>
+                    <h5 class="card-title">إجمالي الأنشطة</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-success">{{ project.get_completion_percentage|floatformat:1 }}%</h3>
+                    <h5 class="card-title">نسبة الإنجاز</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">{{ project.main_axes.count }}</h3>
+                    <h5 class="card-title">المحاور الرئيسية</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+gantt.config.date_format = "%Y-%m-%d";
+gantt.config.language = "ar";
+gantt.config.rtl = true;
+gantt.config.scale_unit = "month";
+gantt.config.date_scale = "%F %Y";
+gantt.config.scale_height = 50;
+gantt.config.min_column_width = 50;
+
+gantt.init("gantt_here");
+
+// تحميل بيانات الجانت تشارت
+fetch("{% url 'gantt_chart_data' project.id %}")
+    .then(response => response.json())
+    .then(data => {
+        gantt.parse({
+            data: data.data,
+            links: []
+        });
+    });
+</script>
+{% endblock %}<!-- annual_gantt.html -->

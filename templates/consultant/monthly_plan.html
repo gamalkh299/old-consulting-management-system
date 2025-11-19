@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}الخطة الشهرية{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* الحاوية */
+    .calendar-container { background:#fff; border-radius:20px; box-shadow:0 10px 40px rgba(0,0,0,.08); overflow:hidden; margin-bottom:30px; }
+    .calendar-header { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; padding:24px 28px; position:relative; }
+    .calendar-month { font-size:2rem; font-weight:800; margin:0; }
+    .calendar-year { opacity:.9; font-weight:600; }
+    .calendar-nav { position:absolute; inset-block-start:50%; transform:translateY(-50%); display:flex; gap:10px; }
+    .calendar-nav.prev { inset-inline-start:24px; }
+    .calendar-nav.next { inset-inline-end:24px; }
+    .calendar-nav a { width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; text-decoration:none; background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.25); transition:.25s; }
+    .calendar-nav a:hover { transform:scale(1.08); background:rgba(255,255,255,.28); }
+
+    /* جدول التقويم */
+    .calendar-table { width:100%; border-collapse:collapse; background:#fff; table-layout:fixed; }
+    .calendar-table th { background:#f8f9fa; padding:12px 6px; text-align:center; font-weight:700; color:#495057; border-bottom:2px solid #e9ecef; }
+    .calendar-table th.weekend { background:#fff5f5; color:#dc3545; }
+    .calendar-table td { height:130px; padding:8px; position:relative; vertical-align:top; border:1px solid #e9ecef; cursor:default; }
+    .calendar-table td:hover { background:#f6f9ff; }
+    .calendar-table td.other-month { background:#fafafa; opacity:.55; }
+    .calendar-table td.weekend { background:linear-gradient(135deg,#fff5f5 0%,#ffe8e8 100%); }
+    .calendar-table td.today { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; box-shadow:0 5px 20px rgba(102,126,234,.35) inset; }
+
+    .day-number { position:absolute; inset-block-start:6px; inset-inline-end:8px; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; background:#f1f3f5; color:#495057; }
+    td.today .day-number { background:rgba(255,255,255,.22); color:#fff; }
+
+    .day-tasks { margin-top:34px; display:flex; flex-direction:column; gap:4px; max-height:72px; overflow:auto; }
+    .day-tasks::-webkit-scrollbar{ width:3px; } .day-tasks::-webkit-scrollbar-thumb{ background:#d0d7de; border-radius:3px; }
+
+    .task-item { background:#f8f9fa; padding:3px 8px 3px 14px; border-radius:6px; font-size:.78rem; line-height:1.25; display:flex; align-items:center; gap:6px; border-inline-start:4px solid transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .task-item:hover { box-shadow:0 2px 6px rgba(0,0,0,.08); }
+    .task-item.meeting { background:#e7f1ff; border-inline-start-color:#0d6efd; }
+    .task-item.deliverable { background:#fff4ce; border-inline-start-color:#ffc107; }
+    .task-item.creative { background:#f4e6ff; border-inline-start-color:#9c27b0; }
+    .task-item.completed { background:#e7f7ec; border-inline-start-color:#28a745; text-decoration:line-through; opacity:.85; }
+    .task-item i { font-size:.7rem; }
+
+    .task-count { position:absolute; inset-block-end:6px; inset-inline-start:6px; background:#667eea; color:#fff; border-radius:999px; padding:2px 6px; font-size:.7rem; font-weight:800; }
+    .task-count.has-many { background:#dc3545; }
+
+    /* أدوات سريعة */
+    .legend { display:flex; flex-wrap:wrap; gap:10px; }
+    .legend .badge { font-weight:600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col">
+            <h1 class="mb-1"><i class="fas fa-calendar-alt me-2"></i>الخطة الشهرية</h1>
+            <p class="text-muted">عرض مهامك على مدار الشهر مع السحب والإفلات ونقرة مزدوجة للإضافة السريعة.</p>
+        </div>
+        <div class="col-auto align-self-center">
+            <div class="legend">
+                <span class="badge bg-primary-subtle text-primary"><i class="fa-solid fa-handshake-angle ms-1"></i>اجتماع</span>
+                <span class="badge bg-warning-subtle text-warning"><i class="fa-solid fa-box ms-1"></i>مخرج</span>
+                <span class="badge bg-purple text-white" style="background:#9c27b0!important"><i class="fa-solid fa-lightbulb ms-1"></i>إبداعي</span>
+                <span class="badge bg-success-subtle text-success"><i class="fa-solid fa-check ms-1"></i>مكتملة</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="card border-start border-4 border-primary h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted">نسبة الإنجاز الشهري</div>
+                        <div class="h3 mb-0">{{ completion|floatformat:0 }}%</div>
+                    </div>
+                    <i class="fas fa-chart-line fa-2x text-primary"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-start border-4 border-success h-100"><div class="card-body"><div class="text-muted">مكتملة</div><div class="h3 mb-0">{{ completed_tasks|default:0 }}</div></div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-start border-4 border-warning h-100"><div class="card-body"><div class="text-muted">قيد التنفيذ</div><div class="h3 mb-0">{{ pending_tasks|default:0 }}</div></div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-start border-4 border-secondary h-100"><div class="card-body"><div class="text-muted">الإجمالي</div><div class="h3 mb-0">{{ total_tasks|default:0 }}</div></div></div>
+        </div>
+    </div>
+
+    <div class="calendar-container">
+        <div class="calendar-header" data-month="{{ month|date:'Y-m' }}" data-today="{{ today|date:'Y-m-d' }}">
+            <div class="calendar-nav prev">
+                <a href="?month={{ prev_month|date:'Y-m' }}" title="الشهر السابق"><i class="fa-solid fa-chevron-right"></i></a>
+            </div>
+            <div class="text-center">
+                <div class="calendar-month">{{ month|date:"F" }}</div>
+                <div class="calendar-year">{{ month|date:"Y" }}</div>
+            </div>
+            <div class="calendar-nav next">
+                <a href="?month={{ next_month|date:'Y-m' }}" title="الشهر التالي"><i class="fa-solid fa-chevron-left"></i></a>
+            </div>
+        </div>
+
+        <table class="calendar-table">
+            <thead>
+                <tr>
+                    <th>الاثنين</th>
+                    <th>الثلاثاء</th>
+                    <th>الأربعاء</th>
+                    <th>الخميس</th>
+                    <th>الجمعة</th>
+                    <th class="weekend">السبت</th>
+                    <th class="weekend">الأحد</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% if calendar_weeks %}
+            {% for week in calendar_weeks %}
+                <tr>
+                {% for day in week %}
+                    {% with day_date=day.date|date:'Y-m-d' %}
+                    <td class="day-cell {% if day.is_other_month %}other-month{% endif %} {% if day.is_weekend %}weekend{% endif %} {% if day.is_today %}today{% endif %}"
+                        data-date="{{ day_date }}"
+                        ondragover="handleDragOver(event)"
+                        ondrop="handleDrop(event)"
+                        ondblclick="handleDayDoubleClick('{{ day_date }}')">
+                        <div class="day-number">{{ day.date|date:'j' }}</div>
+
+                        <div class="day-tasks">
+                            {% for task in day.tasks %}
+                                {% with tclass='' %}
+                                    {% if task.task_type == 'meeting' %}{% with tclass='meeting' %}{% endwith %}
+                                    {% elif task.task_type == 'deliverable' %}{% with tclass='deliverable' %}{% endwith %}
+                                    {% elif task.task_type == 'creative' %}{% with tclass='creative' %}{% endwith %}
+                                    {% else %}{% with tclass='task' %}{% endwith %}
+                                    {% endif %}
+                                {% endwith %}
+
+                                <a href="{% url 'task_details' task.id %}" class="text-decoration-none" draggable="false">
+                                    <div class="task-item {% if task.task_type %}{{ task.task_type }}{% endif %} {% if task.is_completed %}completed{% endif %}"
+                                         draggable="true"
+                                         ondragstart="handleDragStart(event)"
+                                         data-task-id="{{ task.id }}"
+                                         title="{{ task.title }}">
+                                        <i class="fa-solid fa-grip-lines-vertical"></i>
+                                        <span class="task-title">{{ task.title }}</span>
+                                    </div>
+                                </a>
+                            {% empty %}
+                                <div class="text-muted small">لا مهام</div>
+                            {% endfor %}
+                        </div>
+
+                        {% if day.tasks %}
+                            <div class="task-count {% if day.tasks|length > 3 %}has-many{% endif %}">{{ day.completed_count }}/{{ day.tasks|length }}</div>
+                        {% endif %}
+                    </td>
+                    {% endwith %}
+                {% endfor %}
+                </tr>
+            {% endfor %}
+            {% else %}
+                <!-- في حال لم يرسل السيرفر الشبكة، نبنيها بالواجهة -->
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" href="?month={{ today|date:'Y-m' }}"><i class="fa-solid fa-bullseye me-1"></i>اليوم</a>
+        <a class="btn btn-primary" href="{% url 'weekly_calendar' %}"><i class="fa-solid fa-calendar-week me-1"></i>التقويم الأسبوعي</a>
+        <a class="btn btn-success" href="{% url 'add_daily_task' %}"><i class="fa-solid fa-plus me-1"></i>إضافة مهمة</a>
+    </div>
+</div>
+
+<!-- Toast للتنبيهات -->
+<div class="position-fixed" style="inset-inline-end:16px; inset-block-end:16px; z-index:1080">
+    <div id="toast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-body">تم</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // قراءة CSRF من الكوكيز
+    function getCookie(name){const v=`; ${document.cookie}`.split(`; ${name}=`); if(v.length===2) return v.pop().split(';').shift();}
+
+    let draggedTaskId = null;
+    let isCopy = false; // Ctrl للسحب كنسخ
+
+    function handleDragStart(e){
+        draggedTaskId = e.target.closest('.task-item')?.dataset.taskId;
+        isCopy = e.ctrlKey || e.metaKey;
+        e.dataTransfer.effectAllowed = isCopy ? 'copy' : 'move';
+    }
+    function handleDragOver(e){ e.preventDefault(); e.dataTransfer.dropEffect = isCopy ? 'copy' : 'move'; }
+
+    async function handleDrop(e){
+        e.preventDefault();
+        const cell = e.currentTarget;
+        const newDate = cell.dataset.date; // YYYY-MM-DD
+        if(!draggedTaskId){ return; }
+
+        try{
+            const url = isCopy ? '/api/copy-task-to-date/' : '/api/update-task-date/';
+            const res = await fetch(url, {
+                method:'POST',
+                headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},
+                body: JSON.stringify({ task_id: draggedTaskId, new_date: newDate })
+            });
+            const data = await res.json();
+            if(!res.ok || data.success === false){ throw new Error(data.error || 'فشل التحديث'); }
+
+            showToast(isCopy ? 'تم نسخ المهمة إلى التاريخ الجديد' : 'تم نقل المهمة بنجاح');
+            // تحديث الواجهة بصرياً (نقل/نسخ سريع)
+            if(!isCopy){
+                const draggedEl = document.querySelector(`.task-item[data-task-id="${draggedTaskId}"]`);
+                if(draggedEl){
+                    const wrapper = draggedEl.closest('a') || draggedEl;
+                    const target = cell.querySelector('.day-tasks');
+                    if(target){ target.appendChild(wrapper.cloneNode(true)); }
+                    wrapper.remove();
+                } }
+            }
+        }catch(err){ showToast(err.message || 'حدث خطأ غير متوقع'); }
+        finally{ draggedTaskId = null; isCopy = false; }
+    }
+
+    function handleDayDoubleClick(dateStr){
+        // فتح صفحة إضافة مهمة مع تمرير التاريخ المختار
+        window.location.href = `{% url 'add_daily_task' %}?date=${dateStr}`;
+    }
+
+    function showToast(msg){
+        const el = document.getElementById('toast');
+        document.getElementById('toast-body').textContent = msg;
+        const t = new bootstrap.Toast(el); t.show();
+    }
+
+    // تحميل بيانات المهام يوميًا من الخادم (JSON)
+    const TASKS_BY_DATE = JSON.parse('{{ tasks_by_date_json|default:"{}"|escapejs }}');
+    // قالب رابط تفاصيل المهمة اختياري: مثال "/tasks/__ID__/"
+    const TASK_DETAIL_URL_TMPL = '{{ task_detail_url_tmpl|default:"" }}';
+
+    function makeTaskHref(task){
+        if(task && task.url) return task.url;
+        if(TASK_DETAIL_URL_TMPL && String(TASK_DETAIL_URL_TMPL).includes('__ID__')){
+            return TASK_DETAIL_URL_TMPL.replace('__ID__', task.id);
+        }
+        return null;
+    }
+
+    function buildTaskItem(task){
+        const href = makeTaskHref(task);
+        const wrapper = document.createElement(href ? 'a' : 'div');
+        if(href){ wrapper.href = href; wrapper.className = 'text-decoration-none'; wrapper.draggable = false; }
+
+        const item = document.createElement('div');
+        item.className = `task-item ${task.task_type || ''} ${task.is_completed ? 'completed' : ''}`.trim();
+        item.setAttribute('draggable','true');
+        item.dataset.taskId = task.id;
+        item.title = task.title || '';
+        item.addEventListener('dragstart', handleDragStart);
+        item.innerHTML = '<i class="fa-solid fa-grip-lines-vertical"></i> <span class="task-title"></span>';
+        item.querySelector('.task-title').textContent = task.title || `#${task.id}`;
+
+        if(href){ wrapper.appendChild(item); return wrapper; }
+        return item;
+    }
+
+    function renderTasksIntoCell(td, iso){
+        const tasksDiv = td.querySelector('.day-tasks');
+        if(!tasksDiv) return;
+        tasksDiv.innerHTML = '';
+        const tasks = TASKS_BY_DATE[iso] || [];
+        if(!tasks.length){
+            const empty = document.createElement('div');
+            empty.className='text-muted small';
+            empty.textContent='لا مهام';
+            tasksDiv.appendChild(empty);
+        }else{
+            for(const t of tasks){ tasksDiv.appendChild(buildTaskItem(t)); }
+        }
+        // شارة العدّاد
+        td.querySelector('.task-count')?.remove();
+        if(tasks.length){
+            const completedCount = tasks.filter(t=>t.is_completed).length;
+            const badge = document.createElement('div');
+            badge.className = 'task-count' + (tasks.length>3 ? ' has-many' : '');
+            badge.textContent = `${completedCount}/${tasks.length}`;
+            td.appendChild(badge);
+        }
+    }
+
+    // في حال لم يرسل السيرفر calendar_weeks سنرسم الشبكة على الواجهة
+    (function(){
+        const tbody = document.querySelector('.calendar-table tbody');
+        if(!tbody) return;
+        const hasServerRows = tbody.querySelector('tr');
+        if(hasServerRows) return; // لا حاجة للرسم إن كانت الشبكة مرسومة من الخادم
+
+        const header = document.querySelector('.calendar-header');
+        const ym = header?.dataset.month; // YYYY-MM
+        const todayStr = header?.dataset.today; // YYYY-MM-DD
+        if(!ym) return;
+        const [Y,M] = ym.split('-').map(Number);
+
+        // مساعد لتحويل getDay() (0=Sun) إلى ترتيب يبدأ بالاثنين 0..6
+        const monFirst = d => (d + 6) % 7;
+
+        const first = new Date(Y, M-1, 1);
+        const daysInMonth = new Date(Y, M, 0).getDate();
+        const firstIdx = monFirst(first.getDay());
+        const prevDays = new Date(Y, M-1, 0).getDate();
+
+        let cur = 1, next = 1;
+        for(let w=0; w<6; w++){
+            const tr = document.createElement('tr');
+            for(let wd=0; wd<7; wd++){
+                const td = document.createElement('td');
+                td.className = 'day-cell';
+                td.addEventListener('dragover', handleDragOver);
+                td.addEventListener('drop', handleDrop);
+
+                let dateObj, isOther=false;
+                if(w===0 && wd<firstIdx){
+                    const dnum = prevDays - (firstIdx - wd) + 1;
+                    dateObj = new Date(Y, M-2, dnum);
+                    isOther = true;
+                }else if(cur > daysInMonth){
+                    dateObj = new Date(Y, M, next++);
+                    isOther = true;
+                }else{
+                    dateObj = new Date(Y, M-1, cur++);
+                }
+
+                const yyyy = dateObj.getFullYear();
+                const mm = String(dateObj.getMonth()+1).padStart(2,'0');
+                const dd = String(dateObj.getDate()).padStart(2,'0');
+                const iso = `${yyyy}-${mm}-${dd}`;
+
+                td.dataset.date = iso;
+                if(isOther) td.classList.add('other-month');
+                if([5,6].includes(wd)) td.classList.add('weekend'); // السبت/الأحد
+                if(todayStr === iso) td.classList.add('today');
+                td.addEventListener('dblclick', ()=>handleDayDoubleClick(iso));
+
+                const dn = document.createElement('div');
+                dn.className='day-number';
+                dn.textContent = dateObj.getDate();
+                td.appendChild(dn);
+
+                const tasksDiv = document.createElement('div');
+                tasksDiv.className='day-tasks';
+                td.appendChild(tasksDiv);
+                renderTasksIntoCell(td, iso);
+
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+    })();
+</script>
+{% endblock %}

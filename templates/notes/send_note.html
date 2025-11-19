@@ -1,0 +1,234 @@
+
+{% extends 'base.html' %}
+
+{% block title %}إرسال ملاحظة{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">إرسال ملاحظة جديدة</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">الرئيسية</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'notes' %}">الملاحظات</a></li>
+                    <li class="breadcrumb-item active">إرسال ملاحظة</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-paper-plane me-2"></i>ملاحظة جديدة</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        {% if form %}
+                            <!-- استخدام Django Form -->
+                            <div class="mb-3">
+                                <label for="{{ form.recipient.id_for_label }}" class="form-label">{{ form.recipient.label }}</label>
+                                {{ form.recipient }}
+                                {% if form.recipient.errors %}
+                                    <div class="text-danger">{{ form.recipient.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="{{ form.subject.id_for_label }}" class="form-label">{{ form.subject.label }}</label>
+                                {{ form.subject }}
+                                {% if form.subject.errors %}
+                                    <div class="text-danger">{{ form.subject.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="{{ form.content.id_for_label }}" class="form-label">{{ form.content.label }}</label>
+                                {{ form.content }}
+                                {% if form.content.errors %}
+                                    <div class="text-danger">{{ form.content.errors }}</div>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <!-- نموذج HTML مباشر -->
+                            <div class="mb-3">
+                                <label for="recipient" class="form-label">المرسل إليه <span class="text-danger">*</span></label>
+                                <select class="form-select" id="recipient" name="recipient" required>
+                                    <option value="">اختر المستقبل</option>
+                                    {% for user in users %}
+                                        {% if user != request.user %}
+                                        <option value="{{ user.id }}" {% if reply_to and reply_to.sender.id == user.id %}selected{% endif %}>
+                                            {{ user.get_full_name }} ({{ user.get_user_type_display }})
+                                        </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="subject" class="form-label">الموضوع <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="subject" name="subject" required
+                                       placeholder="موضوع الملاحظة"
+                                       value="{% if reply_to %}رد: {{ reply_to.subject }}{% endif %}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="content" class="form-label">المحتوى <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="content" name="content" rows="8" required
+                                          placeholder="اكتب محتوى الملاحظة...">{% if reply_to %}
+
+---
+الرسالة الأصلية من: {{ reply_to.sender.get_full_name }}
+التاريخ: {{ reply_to.created_at|date:"Y/m/d H:i" }}
+
+{{ reply_to.content }}
+{% endif %}</textarea>
+                            </div>
+                        {% endif %}
+
+                        <!-- خيارات إضافية -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="urgent" name="urgent">
+                                    <label class="form-check-label" for="urgent">
+                                        <i class="fas fa-exclamation-triangle text-warning me-1"></i>
+                                        ملاحظة عاجلة
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="request_reply" name="request_reply">
+                                    <label class="form-check-label" for="request_reply">
+                                        <i class="fas fa-reply text-info me-1"></i>
+                                        طلب رد
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{% url 'notes' %}" class="btn btn-secondary me-2">
+                                <i class="fas fa-times me-1"></i>إلغاء
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-1"></i>إرسال الملاحظة
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- نماذج سريعة -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-magic me-2"></i>نماذج سريعة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-2">
+                            <button class="btn btn-outline-primary w-100" onclick="useTemplate('meeting')">
+                                <i class="fas fa-users me-1"></i>دعوة اجتماع
+                            </button>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <button class="btn btn-outline-success w-100" onclick="useTemplate('task')">
+                                <i class="fas fa-tasks me-1"></i>تكليف بمهمة
+                            </button>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <button class="btn btn-outline-info w-100" onclick="useTemplate('update')">
+                                <i class="fas fa-info-circle me-1"></i>تحديث حالة
+                            </button>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <button class="btn btn-outline-warning w-100" onclick="useTemplate('reminder')">
+                                <i class="fas fa-bell me-1"></i>تذكير
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function useTemplate(type) {
+    const subjectField = document.getElementById('subject');
+    const contentField = document.getElementById('content');
+
+    const templates = {
+        meeting: {
+            subject: 'دعوة اجتماع',
+            content: `السلام عليكم،
+
+أود دعوتكم لحضور اجتماع بخصوص:
+[موضوع الاجتماع]
+
+التاريخ: [التاريخ]
+الوقت: [الوقت]
+المكان: [المكان/الرابط]
+
+جدول الأعمال:
+1.
+2.
+3.
+
+شكراً لكم`
+        },
+        task: {
+            subject: 'تكليف بمهمة',
+            content: `السلام عليكم،
+
+أرجو منكم القيام بالمهمة التالية:
+
+المهمة: [وصف المهمة]
+الموعد النهائي: [التاريخ]
+الأولوية: [عالية/متوسطة/منخفضة]
+
+التفاصيل:
+[تفاصيل إضافية]
+
+في حال وجود أي استفسارات، لا تترددوا في التواصل.
+
+شكراً لكم`
+        },
+        update: {
+            subject: 'تحديث حالة',
+            content: `السلام عليكم،
+
+أود إطلاعكم على آخر التحديثات:
+
+[التحديثات]
+
+الخطوات التالية:
+[الخطوات]
+
+شكراً لكم`
+        },
+        reminder: {
+            subject: 'تذكير',
+            content: `السلام عليكم،
+
+هذا تذكير بخصوص:
+[الموضوع]
+
+الموعد: [التاريخ والوقت]
+
+شكراً لكم`
+        }
+    };
+
+    if (templates[type]) {
+        subjectField.value = templates[type].subject;
+        contentField.value = templates[type].content;
+    }
+}
+</script>
+{% endblock %}

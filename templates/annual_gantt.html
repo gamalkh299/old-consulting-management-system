@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}الجانت تشارت السنوي{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.css" rel="stylesheet">
+<style>
+    .gantt_task_line.gantt_dependent_task {
+        background-color: #65c16f;
+        border: 1px solid #3c9445;
+    }
+    .gantt_task_line.gantt_dependent_task .gantt_task_progress {
+        background-color: #46ad51;
+    }
+
+    #gantt_here {
+        height: 600px;
+        width: 100%;
+    }
+
+    .weekend {
+        background: #f4f7f4 !important;
+    }
+
+    .gantt_selected .weekend {
+        background: #FFF3A1 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">الجانت تشارت السنوي</h1>
+            {% if project %}
+            <p class="text-muted">{{ project.title }} - {{ project.organization.name }}</p>
+            {% else %}
+            <p class="text-muted">لا يوجد مشروع محدد</p>
+            {% endif %}
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <a href="{% url 'weekly_calendar' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-calendar-week me-2"></i>التقويم الأسبوعي
+                </a>
+                <button class="btn btn-success" onclick="exportGantt()">
+                    <i class="fas fa-download me-2"></i>تصدير
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {% if project %}
+    <!-- إحصائيات المشروع -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">{{ activities.count }}</h3>
+                    <h6 class="card-title">إجمالي الأنشطة</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-success">{{ project.get_completion_percentage|floatformat:1 }}%</h3>
+                    <h6 class="card-title">نسبة الإنجاز</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">{{ project.main_axes.count }}</h3>
+                    <h6 class="card-title">المحاور الرئيسية</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-info">{{ deliverables_count|default:0 }}</h3>
+                    <h6 class="card-title">المخرجات</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مخطط الجانت -->
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-chart-gantt me-2"></i>مخطط الأنشطة الزمني</h4>
+        </div>
+        <div class="card-body">
+            <div id="gantt_here"></div>
+        </div>
+    </div>
+
+    <!-- جدول الأنشطة -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>تفاصيل الأنشطة</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>النشاط</th>
+                            <th>المحور الفرعي</th>
+                            <th>المحور الرئيسي</th>
+                            <th>تاريخ البدء</th>
+                            <th>تاريخ الانتهاء</th>
+                            <th>المخرجات</th>
+                            <th>الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for activity in activities %}
+                        <tr>
+                            <td>{{ activity.title }}</td>
+                            <td>{{ activity.sub_axis.title }}</td>
+                            <td>{{ activity.sub_axis.main_axis.title }}</td>
+                            <td>{{ activity.start_date|date:"Y/m/d" }}</td>
+                            <td>{{ activity.end_date|date:"Y/m/d" }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ activity.deliverables.count }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress" style="width: 100px; height: 20px;">
+                                        <div class="progress-bar" style="width: {{ activity.sub_axis.get_completion_percentage|default:0 }}%"></div>
+                                    </div>
+                                    <small class="ms-2">{{ activity.sub_axis.get_completion_percentage|floatformat:0|default:0 }}%</small>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        <h4><i class="fas fa-exclamation-triangle me-2"></i>لا يوجد مشروع محدد</h4>
+        <p>لم يتم تعيين مشروع لك بعد. يرجى التواصل مع مدير النظام.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.js"></script>
+<script>
+{% if project %}
+// تكوين الجانت تشارت
+gantt.config.date_format = "%Y-%m-%d";
+gantt.config.rtl = true;
+gantt.config.scale_height = 50;
+gantt.config.row_height = 30;
+gantt.config.min_column_width = 50;
+
+// إعداد المقاييس الزمنية
+gantt.config.scales = [
+    {unit: "year", step: 1, format: "%Y"},
+    {unit: "month", step: 1, format: "%M"},
+    {unit: "week", step: 1, format: "الأسبوع #%W"}
+];
+
+// تلوين عطلات نهاية الأسبوع
+gantt.templates.timeline_cell_class = function(task, date){
+    if(date.getDay() == 5 || date.getDay() == 6){
+        return "weekend";
+    }
+    return "";
+};
+
+// إضافة أعمدة مخصصة
+gantt.config.columns = [
+    {name: "text", label: "النشاط", tree: true, width: 250},
+    {name: "start_date", label: "البداية", align: "center", width: 100},
+    {name: "duration", label: "المدة", align: "center", width: 70},
+    {name: "progress", label: "التقدم", align: "center", width: 80, template: function(task){
+        return Math.round(task.progress * 100) + "%";
+    }}
+];
+
+// تحميل البيانات
+gantt.init("gantt_here");
+
+// البيانات من الخادم
+var tasks = {
+    data: [
+        {% for activity in activities %}
+        {
+            id: {{ activity.id }},
+            text: "{{ activity.title|escapejs }}",
+            start_date: "{{ activity.start_date|date:'Y-m-d' }}",
+            end_date: "{{ activity.end_date|date:'Y-m-d' }}",
+            progress: {{ activity.sub_axis.get_completion_percentage|default:0 }} / 100,
+            parent: "axis_{{ activity.sub_axis.id }}",
+            color: "#17a2b8"
+        },
+        {% endfor %}
+
+        {% for axis in project.main_axes.all %}
+            {% for sub_axis in axis.sub_axes.all %}
+            {
+                id: "axis_{{ sub_axis.id }}",
+                text: "{{ sub_axis.title|escapejs }}",
+                start_date: "{{ project.start_date|date:'Y-m-d' }}",
+                duration: 30,
+                progress: {{ sub_axis.get_completion_percentage|default:0 }} / 100,
+                parent: "main_{{ axis.id }}",
+                type: "project",
+                open: true
+            },
+            {% endfor %}
+            {
+                id: "main_{{ axis.id }}",
+                text: "{{ axis.title|escapejs }}",
+                start_date: "{{ project.start_date|date:'Y-m-d' }}",
+                duration: 30,
+                progress: {{ axis.get_completion_percentage|default:0 }} / 100,
+                type: "project",
+                open: true
+            },
+        {% endfor %}
+    ],
+    links: []
+};
+
+gantt.parse(tasks);
+
+// وظيفة التصدير
+function exportGantt() {
+    // يمكن تنفيذ التصدير هنا
+    alert('ميزة التصدير قيد التطوير');
+}
+
+// تحديث عند تغيير المهمة
+gantt.attachEvent("onAfterTaskUpdate", function(id, task){
+    console.log("Task updated:", task);
+});
+
+{% else %}
+console.log("No project available for Gantt chart");
+{% endif %}
+</script>
+{% endblock %}

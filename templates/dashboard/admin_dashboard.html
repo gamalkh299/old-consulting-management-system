@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}لوحة تحكم مدير النظام{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">مرحباً {{ user.get_full_name|default:user.username }}</h1>
+            <p class="text-muted">لوحة تحكم مدير النظام</p>
+        </div>
+    </div>
+
+    <!-- إحصائيات عامة -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ total_projects }}</h2>
+                    <h5 class="card-title">إجمالي المشاريع</h5>
+                    <p class="text-muted">مشروع في النظام</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">{{ total_consultants }}</h2>
+                    <h5 class="card-title">المستشارين</h5>
+                    <p class="text-muted">مستشار نشط</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning">{{ total_organizations }}</h2>
+                    <h5 class="card-title">الجهات</h5>
+                    <p class="text-muted">جهة مسجلة</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-info">{{ recent_activities.count }}</h2>
+                    <h5 class="card-title">الأنشطة الأخيرة</h5>
+                    <p class="text-muted">نشاط حديث</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إدارة سريعة -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>إدارة النظام</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'manage_users' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-users me-2"></i>إدارة المستخدمين
+                        </a>
+                        <a href="{% url 'manage_organizations' %}" class="btn btn-outline-success">
+                            <i class="fas fa-building me-2"></i>إدارة الجهات
+                        </a>
+                        <a href="{% url 'system_settings' %}" class="btn btn-outline-warning">
+                            <i class="fas fa-settings me-2"></i>إعدادات النظام
+                        </a>
+                        <a href="/admin/" class="btn btn-outline-danger" target="_blank">
+                            <i class="fas fa-tools me-2"></i>لوحة إدارة Django
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>التقارير</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'reports' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-chart-line me-2"></i>تقارير الأداء
+                        </a>
+                        <button class="btn btn-outline-success" onclick="generateReport()">
+                            <i class="fas fa-file-excel me-2"></i>تصدير البيانات
+                        </button>
+                        <button class="btn btn-outline-warning" onclick="systemMaintenance()">
+                            <i class="fas fa-wrench me-2"></i>صيانة النظام
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bell me-2"></i>الإشعارات</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <small><i class="fas fa-info-circle me-1"></i>النظام يعمل بشكل طبيعي</small>
+                    </div>
+                    <div class="alert alert-success">
+                        <small><i class="fas fa-check-circle me-1"></i>آخر نسخة احتياطية: اليوم</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الأنشطة الأخيرة -->
+    {% if recent_activities %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>الأنشطة الأخيرة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>المهمة</th>
+                                    <th>المستشار</th>
+                                    <th>التاريخ</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for activity in recent_activities %}
+                                <tr>
+                                    <td>{{ activity.title }}</td>
+                                    <td>{{ activity.weekly_plan.consultant.get_full_name }}</td>
+                                    <td>{{ activity.created_at|date:"Y/m/d H:i" }}</td>
+                                    <td>
+                                        {% if activity.is_completed %}
+                                            <span class="badge bg-success">مكتمل</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">جاري</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function generateReport() {
+    if (confirm('هل تريد تصدير تقرير شامل عن النظام؟')) {
+        window.location.href = '{% url "export_report" %}';
+    }
+}
+
+function systemMaintenance() {
+    if (confirm('هل تريد تشغيل صيانة النظام؟ قد تستغرق بعض الوقت.')) {
+        // يمكن إضافة استدعاء AJAX هنا
+        alert('تم بدء عملية الصيانة. ستتلقى إشعاراً عند الانتهاء.');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,292 @@
+<!-- =============================================== -->
+<!-- templates/notes/notes.html -->
+<!-- =============================================== -->
+{% extends 'base.html' %}
+
+{% block title %}الملاحظات{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">الملاحظات</h1>
+            <p class="text-muted">صندوق الملاحظات والرسائل</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'send_note' %}" class="btn btn-primary">
+                <i class="fas fa-paper-plane me-2"></i>إرسال ملاحظة جديدة
+            </a>
+        </div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ received_notes.count }}</h2>
+                    <h5 class="card-title">الواردة</h5>
+                    <p class="text-muted">ملاحظة</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">{{ sent_notes.count }}</h2>
+                    <h5 class="card-title">المرسلة</h5>
+                    <p class="text-muted">ملاحظة</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning">
+                        {% for note in received_notes %}
+                            {% if not note.is_read %}{{ forloop.counter }}{% endif %}
+                        {% endfor %}
+                    </h2>
+                    <h5 class="card-title">غير مقروءة</h5>
+                    <p class="text-muted">ملاحظة جديدة</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-info">
+                        {% for note in received_notes %}
+                            {% if note.is_read %}{{ forloop.counter }}{% endif %}
+                        {% endfor %}
+                    </h2>
+                    <h5 class="card-title">مقروءة</h5>
+                    <p class="text-muted">ملاحظة</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- الملاحظات الواردة -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-inbox me-2"></i>الواردة</h5>
+                    <button class="btn btn-sm btn-outline-success" onclick="markAllAsRead()">
+                        <i class="fas fa-check-double me-1"></i>تم قراءة الكل
+                    </button>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    {% for note in received_notes %}
+                    <div class="note-item {% if not note.is_read %}unread{% endif %} p-3 border rounded mb-3 cursor-pointer" onclick="openNote({{ note.id }})">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0 {% if not note.is_read %}fw-bold{% endif %}">{{ note.subject }}</h6>
+                                    {% if not note.is_read %}
+                                        <span class="badge bg-warning">جديد</span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-user-circle me-2 text-muted"></i>
+                                    <small class="text-muted">من: {{ note.sender.get_full_name }}</small>
+                                </div>
+                                <p class="mb-2 text-muted">{{ note.content|truncatechars:120 }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ note.created_at|date:"Y/m/d H:i" }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex justify-content-between">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); openNote({{ note.id }})">
+                                    <i class="fas fa-eye me-1"></i>عرض
+                                </button>
+                                {% if not note.is_read %}
+                                <button class="btn btn-sm btn-outline-success" onclick="event.stopPropagation(); markAsRead({{ note.id }})">
+                                    <i class="fas fa-check me-1"></i>تم القراءة
+                                </button>
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline-info" onclick="event.stopPropagation(); replyToNote({{ note.id }})">
+                                    <i class="fas fa-reply me-1"></i>رد
+                                </button>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); deleteNote({{ note.id }})">
+                                <i class="fas fa-trash me-1"></i>حذف
+                            </button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">لا توجد ملاحظات واردة</h6>
+                        <p class="text-muted">لم تتلق أي ملاحظات بعد</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- الملاحظات المرسلة -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-paper-plane me-2"></i>المرسلة</h5>
+                </div>
+                <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                    {% for note in sent_notes %}
+                    <div class="note-item p-3 border rounded mb-3 cursor-pointer" onclick="openNote({{ note.id }})">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">{{ note.subject }}</h6>
+                                    {% if note.is_read %}
+                                        <span class="badge bg-success">مقروءة</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">غير مقروءة</span>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-user-circle me-2 text-muted"></i>
+                                    <small class="text-muted">إلى: {{ note.recipient.get_full_name }}</small>
+                                </div>
+                                <p class="mb-2 text-muted">{{ note.content|truncatechars:120 }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ note.created_at|date:"Y/m/d H:i" }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex justify-content-between">
+                            <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); openNote({{ note.id }})">
+                                <i class="fas fa-eye me-1"></i>عرض
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); deleteNote({{ note.id }})">
+                                <i class="fas fa-trash me-1"></i>حذف
+                            </button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-paper-plane fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">لا توجد ملاحظات مرسلة</h6>
+                        <p class="text-muted">لم ترسل أي ملاحظات بعد</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.note-item {
+    transition: all 0.3s ease;
+}
+
+.note-item:hover {
+    background-color: #f8f9fa !important;
+    border-color: #007bff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.note-item.unread {
+    background-color: #fff3cd;
+    border-right: 4px solid #ffc107;
+    border-color: #ffc107;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.card-body {
+    scrollbar-width: thin;
+    scrollbar-color: #007bff #f1f1f1;
+}
+
+.card-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.card-body::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.card-body::-webkit-scrollbar-thumb {
+    background: #007bff;
+    border-radius: 3px;
+}
+</style>
+
+<script>
+function openNote(noteId) {
+    window.location.href = `/note/${noteId}/`;
+}
+
+function replyToNote(noteId) {
+    window.location.href = `/send-note/?reply_to=${noteId}`;
+}
+
+function markAsRead(noteId) {
+    fetch(`/mark-note-read/${noteId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('حدث خطأ في تحديث الحالة');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('حدث خطأ في الاتصال');
+    });
+}
+
+function markAllAsRead() {
+    if (confirm('هل تريد وضع علامة "تم القراءة" على جميع الملاحظات؟')) {
+        const unreadNotes = document.querySelectorAll('.note-item.unread');
+        unreadNotes.forEach(noteElement => {
+            const noteId = noteElement.getAttribute('onclick').match(/\d+/)[0];
+            markAsRead(noteId);
+        });
+    }
+}
+
+function deleteNote(noteId) {
+    if (confirm('هل أنت متأكد من حذف هذه الملاحظة؟')) {
+        fetch(`/delete-note/${noteId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('حدث خطأ في الحذف');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في الاتصال');
+        });
+    }
+}
+
+// تحديث الإشعارات كل دقيقة
+setInterval(function() {
+    // يمكن إضافة تحديث تلقائي للإشعارات هنا
+}, 60000);
+</script>
+{% endblock %}

@@ -1,0 +1,578 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}محضر اجتماع - {{ task.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .meeting-form {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    
+    .meeting-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px 15px 0 0;
+        margin: -30px -30px 30px -30px;
+    }
+    
+    .meeting-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .info-card {
+        background: var(--lightest-blue);
+        padding: 15px;
+        border-radius: 10px;
+        border-right: 4px solid var(--primary-color);
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 5px;
+    }
+    
+    .info-value {
+        font-size: 1.1rem;
+        color: var(--dark-gray);
+    }
+    
+    .attendees-section {
+        margin-bottom: 30px;
+    }
+    
+    .attendee-row {
+        display: grid;
+        grid-template-columns: 50px 2fr 2fr 3fr;
+        gap: 15px;
+        margin-bottom: 15px;
+        align-items: center;
+    }
+    
+    .attendee-row input {
+        padding: 10px;
+        border: 2px solid var(--very-light-gray);
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .attendee-row input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(16, 52, 87, 0.1);
+    }
+    
+    .attendee-number {
+        background: var(--primary-color);
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+    
+    .add-attendee-btn {
+        background: linear-gradient(135deg, var(--gold) 0%, var(--medium-gold) 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .add-attendee-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(210, 166, 76, 0.3);
+    }
+    
+    .agenda-section {
+        margin-bottom: 30px;
+    }
+    
+    .agenda-item {
+        background: var(--lightest-blue);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border-right: 4px solid var(--primary-color);
+    }
+    
+    .agenda-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .agenda-number {
+        background: var(--primary-color);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+    }
+    
+    .remove-agenda-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 5px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .remove-agenda-btn:hover {
+        background: #c82333;
+    }
+    
+    .textarea-field {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid var(--very-light-gray);
+        border-radius: 10px;
+        resize: vertical;
+        min-height: 100px;
+        font-family: var(--app-font);
+        transition: all 0.3s ease;
+    }
+    
+    .textarea-field:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(16, 52, 87, 0.1);
+        outline: none;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid var(--very-light-gray);
+    }
+    
+    .btn-save {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        color: white;
+        padding: 12px 40px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(16, 52, 87, 0.3);
+    }
+    
+    .btn-cancel {
+        background: var(--very-light-gray);
+        color: var(--dark-gray);
+        padding: 12px 40px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+    
+    .btn-cancel:hover {
+        background: var(--light-medium-gray);
+    }
+    
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--lightest-blue);
+    }
+    
+    .meeting-number-input {
+        width: 200px;
+        padding: 10px;
+        border: 2px solid var(--very-light-gray);
+        border-radius: 8px;
+        font-weight: bold;
+        text-align: center;
+    }
+    
+    @media (max-width: 768px) {
+        .meeting-info-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .attendee-row {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        
+        .attendee-number {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="meeting-form">
+        <div class="meeting-header">
+            <h2><i class="fas fa-users me-2"></i>محضر اجتماع</h2>
+            <p class="mb-0 mt-2">{{ task.title }} - {{ task.date|date:"Y/m/d" }}</p>
+        </div>
+
+        <form method="POST" id="meetingForm">
+            {% csrf_token %}
+            
+            <!-- معلومات الاجتماع الأساسية -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">رقم المحضر:</label>
+                    <input type="text" name="meeting_number" class="meeting-number-input" 
+                           placeholder="مثال: Q3/2025/001" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">الموضوع الرئيسي:</label>
+                    <input type="text" name="meeting_subject" class="form-control" 
+                           value="{{ task.title }}" required>
+                </div>
+            </div>
+
+            <div class="meeting-info-grid">
+                <div class="info-card">
+                    <div class="info-label">تاريخ الاجتماع</div>
+                    <div class="info-value">{{ task.date|date:"d/m/Y" }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">مكان الاجتماع</div>
+                    <input type="text" name="meeting_location" class="form-control" 
+                           placeholder="أدخل مكان الاجتماع" required>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">وقت البداية</div>
+                    <input type="time" name="start_time" class="form-control" required>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">وقت النهاية</div>
+                    <input type="time" name="end_time" class="form-control" required>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">رقم النشاط الحالي</div>
+                    <input type="text" name="activity_number" class="form-control" 
+                           placeholder="مثال: ADAA-QC-MOM-F01-CPO-2025-125">
+                </div>
+                <div class="info-card">
+                    <div class="info-label">الجهة</div>
+                    <input type="text" name="organization" class="form-control" 
+                           placeholder="أدخل اسم الجهة" required>
+                </div>
+            </div>
+
+            <!-- قسم الحضور -->
+            <div class="attendees-section">
+                <h3 class="section-title">
+                    <i class="fas fa-user-friends me-2"></i>الحضور
+                </h3>
+                <div id="attendeesList">
+                    <div class="attendee-row">
+                        <div class="attendee-number">1</div>
+                        <input type="text" name="attendee_name[]" placeholder="الاسم" required>
+                        <input type="text" name="attendee_position[]" placeholder="المسمى الوظيفي" required>
+                        <input type="text" name="attendee_organization[]" placeholder="الجهة" required>
+                    </div>
+                </div>
+                <button type="button" class="add-attendee-btn" onclick="addAttendee()">
+                    <i class="fas fa-plus me-2"></i>إضافة حضور
+                </button>
+            </div>
+
+            <!-- جدول الأعمال والمناقشات -->
+            <div class="agenda-section">
+                <h3 class="section-title">
+                    <i class="fas fa-clipboard-list me-2"></i>جدول الأعمال والمناقشات
+                </h3>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">المقدمة:</label>
+                    <textarea name="introduction" class="textarea-field" 
+                              placeholder="أدخل مقدمة الاجتماع والهدف منه..." required></textarea>
+                </div>
+
+                <div id="agendaItems">
+                    <div class="agenda-item">
+                        <div class="agenda-item-header">
+                            <span class="agenda-number">الموضوع الأول</span>
+                            <button type="button" class="remove-agenda-btn" onclick="removeAgenda(this)" style="display:none;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">الموضوع:</label>
+                            <input type="text" name="agenda_topic[]" class="form-control" 
+                                   placeholder="عنوان الموضوع" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ما تم مناقشته / القرارات:</label>
+                            <textarea name="agenda_discussion[]" class="textarea-field" 
+                                      placeholder="تفاصيل المناقشة والقرارات المتخذة..." required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label">المسؤول:</label>
+                                <input type="text" name="agenda_responsible[]" class="form-control" 
+                                       placeholder="اسم المسؤول">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">تاريخ الإنجاز:</label>
+                                <input type="date" name="agenda_deadline[]" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="button" class="add-attendee-btn" onclick="addAgendaItem()">
+                    <i class="fas fa-plus me-2"></i>إضافة موضوع
+                </button>
+            </div>
+
+            <!-- القرارات النهائية -->
+            <div class="mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-gavel me-2"></i>القرارات النهائية
+                </h3>
+                <textarea name="decisions" class="textarea-field" rows="4"
+                          placeholder="أدخل القرارات النهائية للاجتماع...">{{ form.decisions.value|default_if_none:"" }}</textarea>
+            </div>
+
+            <!-- بنود العمل والمتابعة -->
+            <div class="mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-tasks me-2"></i>بنود العمل والمتابعة
+                </h3>
+                <textarea name="action_items" class="textarea-field" rows="4"
+                          placeholder="أدخل بنود العمل والمهام المطلوبة مع المسؤولين عنها...">{{ form.action_items.value|default_if_none:"" }}</textarea>
+            </div>
+
+            <!-- الملاحظات الإضافية -->
+            <div class="mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-sticky-note me-2"></i>ملاحظات إضافية
+                </h3>
+                <textarea name="additional_notes" class="textarea-field" rows="3"
+                          placeholder="أي ملاحظات إضافية..."></textarea>
+            </div>
+
+            <!-- أزرار الحفظ والإلغاء -->
+            <div class="form-actions">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save me-2"></i>حفظ المحضر
+                </button>
+                <a href="{% url 'task_details' task.id %}" class="btn-cancel">
+                    <i class="fas fa-times me-2"></i>إلغاء
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let attendeeCount = 1;
+let agendaCount = 1;
+
+function addAttendee() {
+    attendeeCount++;
+    const attendeesList = document.getElementById('attendeesList');
+    const newAttendee = document.createElement('div');
+    newAttendee.className = 'attendee-row';
+    newAttendee.innerHTML = `
+        <div class="attendee-number">${attendeeCount}</div>
+        <input type="text" name="attendee_name[]" placeholder="الاسم" required>
+        <input type="text" name="attendee_position[]" placeholder="المسمى الوظيفي" required>
+        <input type="text" name="attendee_organization[]" placeholder="الجهة" required>
+    `;
+    attendeesList.appendChild(newAttendee);
+}
+
+function addAgendaItem() {
+    agendaCount++;
+    const agendaItems = document.getElementById('agendaItems');
+    const newAgenda = document.createElement('div');
+    newAgenda.className = 'agenda-item';
+    
+    const agendaLabels = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+    const label = agendaCount <= 10 ? agendaLabels[agendaCount - 1] : agendaCount;
+    
+    newAgenda.innerHTML = `
+        <div class="agenda-item-header">
+            <span class="agenda-number">الموضوع ${label}</span>
+            <button type="button" class="remove-agenda-btn" onclick="removeAgenda(this)">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">الموضوع:</label>
+            <input type="text" name="agenda_topic[]" class="form-control" 
+                   placeholder="عنوان الموضوع" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">ما تم مناقشته / القرارات:</label>
+            <textarea name="agenda_discussion[]" class="textarea-field" 
+                      placeholder="تفاصيل المناقشة والقرارات المتخذة..." required></textarea>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label">المسؤول:</label>
+                <input type="text" name="agenda_responsible[]" class="form-control" 
+                       placeholder="اسم المسؤول">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">تاريخ الإنجاز:</label>
+                <input type="date" name="agenda_deadline[]" class="form-control">
+            </div>
+        </div>
+    `;
+    agendaItems.appendChild(newAgenda);
+    
+    // Show remove button for first item if there's more than one
+    if (agendaCount > 1) {
+        document.querySelector('.remove-agenda-btn').style.display = 'inline-block';
+    }
+}
+
+function removeAgenda(button) {
+    if (agendaCount > 1) {
+        button.closest('.agenda-item').remove();
+        agendaCount--;
+        updateAgendaNumbers();
+        
+        // Hide remove button for first item if only one left
+        if (agendaCount === 1) {
+            const remainingBtn = document.querySelector('.remove-agenda-btn');
+            if (remainingBtn) remainingBtn.style.display = 'none';
+        }
+    }
+}
+
+function updateAgendaNumbers() {
+    const agendaLabels = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+    const agendaNumbers = document.querySelectorAll('.agenda-number');
+    agendaNumbers.forEach((num, index) => {
+        const label = index < 10 ? agendaLabels[index] : (index + 1);
+        num.textContent = `الموضوع ${label}`;
+    });
+}
+
+// Handle form submission
+document.getElementById('meetingForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Collect all form data
+    const formData = new FormData(this);
+    
+    // Process attendees
+    const attendees = [];
+    const attendeeNames = document.getElementsByName('attendee_name[]');
+    const attendeePositions = document.getElementsByName('attendee_position[]');
+    const attendeeOrgs = document.getElementsByName('attendee_organization[]');
+    
+    for (let i = 0; i < attendeeNames.length; i++) {
+        if (attendeeNames[i].value) {
+            attendees.push({
+                name: attendeeNames[i].value,
+                position: attendeePositions[i].value,
+                organization: attendeeOrgs[i].value
+            });
+        }
+    }
+    
+    // Format attendees for the form
+    const attendeesText = attendees.map(a => `${a.name} - ${a.position} - ${a.organization}`).join('\n');
+    
+    // Process agenda items
+    const agendaTopics = document.getElementsByName('agenda_topic[]');
+    const agendaDiscussions = document.getElementsByName('agenda_discussion[]');
+    const agendaResponsibles = document.getElementsByName('agenda_responsible[]');
+    const agendaDeadlines = document.getElementsByName('agenda_deadline[]');
+    
+    let agendaText = formData.get('introduction') + '\n\n';
+    let discussionsText = '';
+    
+    for (let i = 0; i < agendaTopics.length; i++) {
+        if (agendaTopics[i].value) {
+            const topicNum = i + 1;
+            agendaText += `${topicNum}. ${agendaTopics[i].value}\n`;
+            discussionsText += `الموضوع ${topicNum}: ${agendaTopics[i].value}\n`;
+            discussionsText += `المناقشة: ${agendaDiscussions[i].value}\n`;
+            if (agendaResponsibles[i].value) {
+                discussionsText += `المسؤول: ${agendaResponsibles[i].value}\n`;
+            }
+            if (agendaDeadlines[i].value) {
+                discussionsText += `تاريخ الإنجاز: ${agendaDeadlines[i].value}\n`;
+            }
+            discussionsText += '\n---\n\n';
+        }
+    }
+    
+    // Create final form data
+    const finalData = new FormData();
+    finalData.append('csrfmiddlewaretoken', formData.get('csrfmiddlewaretoken'));
+    finalData.append('attendees', attendeesText);
+    finalData.append('agenda', agendaText);
+    finalData.append('discussions', discussionsText);
+    finalData.append('decisions', formData.get('decisions'));
+    finalData.append('action_items', formData.get('action_items'));
+    
+    // Add meeting metadata as part of discussions
+    const metadata = `
+رقم المحضر: ${formData.get('meeting_number')}
+الموضوع: ${formData.get('meeting_subject')}
+المكان: ${formData.get('meeting_location')}
+الوقت: ${formData.get('start_time')} - ${formData.get('end_time')}
+رقم النشاط: ${formData.get('activity_number')}
+الجهة: ${formData.get('organization')}
+${formData.get('additional_notes') ? '\nملاحظات إضافية:\n' + formData.get('additional_notes') : ''}
+
+---
+
+${discussionsText}`;
+    
+    finalData.set('discussions', metadata);
+    
+    // Submit the form
+    fetch(this.action || window.location.href, {
+        method: 'POST',
+        body: finalData
+    })
+    .then(response => {
+        if (response.ok) {
+            window.location.href = "{% url 'task_details' task.id %}";
+        } else {
+            alert('حدث خطأ في حفظ المحضر. يرجى المحاولة مرة أخرى.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('حدث خطأ في حفظ المحضر. يرجى المحاولة مرة أخرى.');
+    });
+});
+</script>
+{% endblock %}

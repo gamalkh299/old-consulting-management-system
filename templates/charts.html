@@ -1,0 +1,93 @@
+
+<!-- =============================================== -->
+<!-- templates/components/charts.html -->
+<!-- =============================================== -->
+{% load static %}
+
+<!-- Chart.js Charts Components -->
+<div class="chart-container">
+    <!-- Project Progress Doughnut Chart -->
+    <div class="chart-wrapper mb-4">
+        <canvas id="projectProgressChart" width="400" height="200"></canvas>
+    </div>
+
+    <!-- Consultant Performance Bar Chart -->
+    <div class="chart-wrapper mb-4">
+        <canvas id="consultantPerformanceChart" width="400" height="200"></canvas>
+    </div>
+
+    <!-- Monthly Progress Line Chart -->
+    <div class="chart-wrapper mb-4">
+        <canvas id="monthlyProgressChart" width="400" height="200"></canvas>
+    </div>
+</div>
+
+<script>
+// Initialize charts when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+});
+
+function initializeCharts() {
+    // Project Progress Chart
+    const projectCtx = document.getElementById('projectProgressChart');
+    if (projectCtx) {
+        new Chart(projectCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['مكتمل', 'جاري التنفيذ', 'متأخر'],
+                datasets: [{
+                    data: [{{ completed_projects|default:30 }}, {{ in_progress_projects|default:50 }}, {{ delayed_projects|default:20 }}],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: { family: 'Tajawal' },
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Consultant Performance Chart
+    const consultantCtx = document.getElementById('consultantPerformanceChart');
+    if (consultantCtx) {
+        new Chart(consultantCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for consultant in consultants %}'{{ consultant.get_full_name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+                datasets: [{
+                    label: 'نسبة الإنجاز %',
+                    data: [{% for consultant in consultants %}{{ consultant.avg_completion|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                    backgroundColor: '#103457',
+                    borderColor: '#1f4e78',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { font: { family: 'Tajawal' } }
+                    },
+                    x: { ticks: { font: { family: 'Tajawal' } } }
+                }
+            }
+        });
+    }
+}
+</script>

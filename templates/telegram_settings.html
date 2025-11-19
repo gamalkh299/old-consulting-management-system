@@ -1,0 +1,551 @@
+<!-- consulting_app/templates/telegram_settings.html -->
+{% extends 'base.html' %}
+
+{% block title %}إعدادات التيليجرام{% endblock %}
+
+{% block extra_css %}
+<style>
+    .telegram-container {
+        max-width: 800px;
+        margin: 50px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .telegram-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .telegram-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #0088cc 0%, #00a7e3 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        color: white;
+        font-size: 40px;
+    }
+
+    .telegram-title {
+        font-size: 28px;
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .telegram-subtitle {
+        color: #7f8c8d;
+        font-size: 16px;
+    }
+
+    .setup-steps {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 25px;
+        margin-bottom: 30px;
+    }
+
+    .step {
+        display: flex;
+        align-items: start;
+        margin-bottom: 20px;
+    }
+
+    .step-number {
+        min-width: 35px;
+        height: 35px;
+        background: #0088cc;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-left: 15px;
+    }
+
+    .step-content {
+        flex: 1;
+    }
+
+    .step-title {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .step-description {
+        color: #7f8c8d;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .code-box {
+        background: #2c3e50;
+        color: #1abc9c;
+        padding: 10px 15px;
+        border-radius: 5px;
+        font-family: 'Courier New', monospace;
+        margin: 10px 0;
+        user-select: all;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .code-box:hover {
+        background: #34495e;
+    }
+
+    .copy-indicator {
+        position: absolute;
+        top: 5px;
+        left: 10px;
+        background: #27ae60;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 3px;
+        font-size: 12px;
+        display: none;
+    }
+
+    .telegram-form {
+        background: white;
+        border: 2px solid #e1e8ed;
+        border-radius: 10px;
+        padding: 25px;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e1e8ed;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #0088cc;
+        box-shadow: 0 0 0 3px rgba(0,136,204,0.1);
+    }
+
+    .form-hint {
+        color: #7f8c8d;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 30px;
+    }
+
+    .btn-telegram {
+        flex: 1;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-save {
+        background: #0088cc;
+        color: white;
+    }
+
+    .btn-save:hover {
+        background: #006699;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,136,204,0.3);
+    }
+
+    .btn-test {
+        background: #f8f9fa;
+        color: #495057;
+        border: 2px solid #dee2e6;
+    }
+
+    .btn-test:hover {
+        background: #e9ecef;
+    }
+
+    .btn-disconnect {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-disconnect:hover {
+        background: #c82333;
+    }
+
+    .status-box {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .status-connected {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+    }
+
+    .status-disconnected {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+
+    .status-icon {
+        font-size: 24px;
+    }
+
+    .alert-telegram {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 15px 25px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        z-index: 9999;
+        display: none;
+        animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -20px);
+        }
+        to {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+    }
+
+    .alert-success {
+        background: #27ae60;
+    }
+
+    .alert-error {
+        background: #e74c3c;
+    }
+
+    .bot-link {
+        color: #0088cc;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .bot-link:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+        .telegram-container {
+            margin: 20px;
+            padding: 20px;
+        }
+
+        .button-group {
+            flex-direction: column;
+        }
+
+        .step {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .step-number {
+            margin: 0 0 10px 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="telegram-container">
+    <div class="telegram-header">
+        <div class="telegram-icon">
+            <i class="fab fa-telegram-plane"></i>
+        </div>
+        <h1 class="telegram-title">ربط حسابك مع تيليجرام</h1>
+        <p class="telegram-subtitle">استقبل الإشعارات المهمة مباشرة على تيليجرام</p>
+    </div>
+
+    {% if telegram_chat_id %}
+    <div class="status-box status-connected">
+        <span class="status-icon">✅</span>
+        <div>
+            <strong>حسابك مربوط بتيليجرام</strong>
+            <div style="font-size: 14px; margin-top: 5px;">Chat ID: {{ telegram_chat_id }}</div>
+        </div>
+    </div>
+    {% else %}
+    <div class="status-box status-disconnected">
+        <span class="status-icon">❌</span>
+        <div>
+            <strong>حسابك غير مربوط بتيليجرام</strong>
+            <div style="font-size: 14px; margin-top: 5px;">اتبع الخطوات أدناه للربط</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="setup-steps">
+        <h3 style="margin-bottom: 25px; color: #2c3e50;">
+            <i class="fas fa-cogs me-2"></i>خطوات الإعداد
+        </h3>
+
+        <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+                <div class="step-title">افتح تيليجرام</div>
+                <div class="step-description">
+                    افتح تطبيق تيليجرام على هاتفك أو جهاز الكمبيوتر
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+                <div class="step-title">ابحث عن البوت</div>
+                <div class="step-description">
+                    ابحث عن البوت الخاص بالنظام:
+                    <a href="https://t.me/adaadevbot" target="_blank" class="bot-link">
+                        @adaadevbot
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+                <div class="step-title">ابدأ المحادثة</div>
+                <div class="step-description">
+                    اضغط على زر "Start" أو أرسل الأمر التالي:
+                    <div class="code-box" onclick="copyToClipboard(this)">
+                        /start
+                        <span class="copy-indicator">تم النسخ!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+                <div class="step-title">احصل على Chat ID</div>
+                <div class="step-description">
+                    سيرسل لك البوت رقم Chat ID الخاص بك. أرسل الأمر:
+                    <div class="code-box" onclick="copyToClipboard(this)">
+                        /getchatid
+                        <span class="copy-indicator">تم النسخ!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+                <div class="step-title">أدخل Chat ID</div>
+                <div class="step-description">
+                    انسخ رقم Chat ID الذي حصلت عليه وألصقه في الحقل أدناه
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="telegram-form">
+        <form id="telegramForm" method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="telegram_chat_id" class="form-label">
+                    <i class="fas fa-hashtag me-2"></i>Telegram Chat ID
+                </label>
+                <input
+                    type="text"
+                    id="telegram_chat_id"
+                    name="telegram_chat_id"
+                    class="form-input"
+                    value="{{ telegram_chat_id|default:'' }}"
+                    placeholder="مثال: 123456789"
+                    pattern="-?[0-9]+"
+                    title="يجب أن يكون رقماً"
+                >
+                <div class="form-hint">
+                    <i class="fas fa-info-circle me-1"></i>
+                    أدخل رقم Chat ID الذي حصلت عليه من البوت
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn-telegram btn-save">
+                    <i class="fas fa-save me-2"></i>حفظ الإعدادات
+                </button>
+                <button type="button" class="btn-telegram btn-test" onclick="testNotification()">
+                    <i class="fas fa-bell me-2"></i>إرسال إشعار تجريبي
+                </button>
+                {% if telegram_chat_id %}
+                <button type="button" class="btn-telegram btn-disconnect" onclick="disconnectTelegram()">
+                    <i class="fas fa-unlink me-2"></i>إلغاء الربط
+                </button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+        <h4 style="color: #2c3e50; margin-bottom: 15px;">
+            <i class="fas fa-bell me-2"></i>الإشعارات التي ستصلك
+        </h4>
+        <ul style="color: #7f8c8d; line-height: 2;">
+            <li>طلبات اعتماد المخرجات الجديدة (للمدراء)</li>
+            <li>تحديثات حالة المخرجات (معتمد، مرفوض، يحتاج تعديل)</li>
+            <li>المهام الطارئة المسندة إليك</li>
+            <li>الملاحظات والرسائل المهمة</li>
+            <li>تذكيرات بالمواعيد النهائية للمخرجات</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Alert Message -->
+<div id="alertMessage" class="alert-telegram"></div>
+
+<script>
+// نسخ النص إلى الحافظة
+function copyToClipboard(element) {
+    const text = element.textContent.trim().split('\n')[0];
+    navigator.clipboard.writeText(text).then(() => {
+        const indicator = element.querySelector('.copy-indicator');
+        indicator.style.display = 'block';
+        setTimeout(() => {
+            indicator.style.display = 'none';
+        }, 2000);
+    });
+}
+
+// عرض رسالة تنبيه
+function showAlert(message, type = 'success') {
+    const alertDiv = document.getElementById('alertMessage');
+    alertDiv.className = `alert-telegram alert-${type}`;
+    alertDiv.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+        ${message}
+    `;
+    alertDiv.style.display = 'block';
+
+    setTimeout(() => {
+        alertDiv.style.display = 'none';
+    }, 5000);
+}
+
+// إرسال إشعار تجريبي
+function testNotification() {
+    const chatId = document.getElementById('telegram_chat_id').value;
+
+    if (!chatId) {
+        showAlert('الرجاء إدخال Chat ID أولاً', 'error');
+        return;
+    }
+
+    fetch('{% url "test_telegram_notification" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('تم إرسال الإشعار التجريبي بنجاح! تحقق من تيليجرام', 'success');
+        } else {
+            showAlert(data.error || 'فشل إرسال الإشعار', 'error');
+        }
+    })
+    .catch(error => {
+        showAlert('حدث خطأ في الاتصال', 'error');
+    });
+}
+
+// إلغاء ربط تيليجرام
+function disconnectTelegram() {
+    if (confirm('هل أنت متأكد من إلغاء ربط حسابك مع تيليجرام؟')) {
+        document.getElementById('telegram_chat_id').value = '';
+        document.getElementById('telegramForm').submit();
+    }
+}
+
+// معالجة إرسال النموذج
+document.getElementById('telegramForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch('{% url "telegram_settings" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('تم حفظ الإعدادات بنجاح!', 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 2000);
+        } else {
+            showAlert('فشل حفظ الإعدادات', 'error');
+        }
+    })
+    .catch(error => {
+        showAlert('حدث خطأ في الاتصال', 'error');
+    });
+});
+
+// التحقق من صحة Chat ID
+document.getElementById('telegram_chat_id').addEventListener('input', function(e) {
+    const value = e.target.value;
+    const isValid = /^-?[0-9]+$/.test(value) || value === '';
+
+    if (!isValid) {
+        e.target.setCustomValidity('يجب أن يكون Chat ID رقماً');
+    } else {
+        e.target.setCustomValidity('');
+    }
+});
+</script>
+{% endblock %}

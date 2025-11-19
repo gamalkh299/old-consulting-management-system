@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}نظام إدارة الاستشارات{% endblock %}</title>
+
+    <!-- Bootstrap RTL -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- DHTMLX Gantt -->
+    <link href="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.css" rel="stylesheet">
+    <script src="https://cdn.dhtmlx.com/gantt/edge/dhtmlxgantt.js"></script>
+
+    <!-- Google Fonts - Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+    /* تنسيق الجرس والإشعارات */
+    .notification-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: #dc3545;
+        color: white;
+        border-radius: 10px;
+        min-width: 20px;
+        height: 20px;
+        font-size: 0.75rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 5px;
+        border: 2px solid var(--primary-color);
+        animation: pulse 2s infinite;
+        box-shadow: 0 2px 5px rgba(220, 53, 69, 0.5);
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); box-shadow: 0 2px 5px rgba(220, 53, 69, 0.5); }
+        50% { transform: scale(1.1); box-shadow: 0 2px 10px rgba(220, 53, 69, 0.8); }
+        100% { transform: scale(1); box-shadow: 0 2px 5px rgba(220, 53, 69, 0.5); }
+    }
+
+    #notificationBell {
+        position: relative;
+        margin-left: 15px;
+        transition: all 0.3s ease;
+    }
+    #notificationBell:hover { transform: rotate(-15deg); }
+    #notificationBell:hover .fa-bell { color: var(--gold); }
+
+    /* تأثير الرنين */
+    .bell-ring { animation: ring 1s ease-in-out; }
+    @keyframes ring {
+        0%, 100% { transform: rotate(0deg); }
+        10%, 30% { transform: rotate(-10deg); }
+        20%, 40% { transform: rotate(10deg); }
+        50% { transform: rotate(0deg); }
+    }
+
+    /* قائمة الإشعارات المنسدلة */
+    .notifications-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        width: 350px;
+        max-height: 400px;
+        overflow-y: auto;
+        display: none;
+        z-index: 1000;
+        margin-top: 10px;
+    }
+    .notifications-dropdown.show { display: block; animation: slideDown 0.3s ease; }
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .notifications-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px;
+        border-radius: 10px 10px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .notification-item {
+        padding: 15px;
+        border-bottom: 1px solid #e9ecef;
+        transition: background 0.3s ease;
+        cursor: pointer;
+    }
+    .notification-item:hover { background: #f8f9fa; }
+    .notification-item.unread { background: #f0f8ff; border-right: 3px solid #667eea; }
+    .notification-item .sender { font-weight: 600; color: #2c3e50; margin-bottom: 5px; }
+    .notification-item .subject { color: #495057; font-size: 0.9rem; margin-bottom: 5px; }
+    .notification-item .time { color: #6c757d; font-size: 0.8rem; }
+    .notifications-footer { padding: 10px; text-align: center; background: #f8f9fa; border-radius: 0 0 10px 10px; }
+    .notifications-footer a { color: #667eea; text-decoration: none; font-weight: 600; }
+    .notifications-footer a:hover { text-decoration: underline; }
+
+    :root {
+        --primary-color: #103457;
+        --light-gray: #ededed;
+        --dark-gray: #383735;
+        --gold: #d2a64c;
+        --secondary-blue: #1f4e78;
+        --light-blue: #9bc2e6;
+        --lighter-blue: #bdd7ee;
+        --lightest-blue: #ddebf7;
+        --black: #000000;
+        --medium-gray: #6d6d6d;
+        --light-medium-gray: #aeaaaa;
+        --very-light-gray: #d0cece;
+        --dark-gold: #8b6b29;
+        --medium-gold: #b38a2e;
+        --light-gold: #ddba75;
+        --lightest-gold: #e9d59c;
+
+        /* خط التطبيق */
+        --app-font: 'Tajawal', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    /* تطبيق خط Tajawal بشكل عام */
+    html, body, button, input, select, textarea {
+        font-family: var(--app-font) !important;
+    }
+
+    body {
+        background-color: var(--light-gray);
+        color: var(--dark-gray);
+        direction: rtl;
+    }
+
+    .navbar.navbar-dark {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    /* لاحتضان الـ dropdown بشكل صحيح */
+    .navbar .nav-item { position: relative; }
+
+    .navbar-brand {
+        color: white !important;
+        font-weight: 700;
+        font-size: 1.5rem;
+    }
+
+    .navbar-nav .nav-link {
+        color: rgba(255,255,255,0.9) !important;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    .navbar-nav .nav-link:hover { color: var(--gold) !important; transform: translateY(-1px); }
+
+    .sidebar {
+        background: linear-gradient(180deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        min-height: calc(100vh - 56px);
+        padding: 0;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    }
+    .sidebar .nav-link {
+        color: rgba(255,255,255,0.9);
+        padding: 15px 20px;
+        margin: 5px 15px;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+    .sidebar .nav-link:hover,
+    .sidebar .nav-link.active {
+        background: rgba(255,255,255,0.1);
+        color: var(--gold);
+        transform: translateX(-5px);
+    }
+    .sidebar .nav-link i { margin-left: 10px; width: 20px; text-align: center; }
+
+    .main-content { padding: 30px; background-color: var(--light-gray); }
+
+    .card {
+        border: none; border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease; background: white;
+    }
+    .card:hover { box-shadow: 0 8px 30px rgba(0,0,0,0.12); transform: translateY(-2px); }
+
+    .card-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        color: white; border-radius: 15px 15px 0 0 !important; border: none; font-weight: 600; padding: 20px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        border: none; border-radius: 10px; font-weight: 500; padding: 10px 25px; transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+        background: linear-gradient(135deg, var(--secondary-blue) 0%, var(--primary-color) 100%);
+        transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .btn-warning { background: linear-gradient(135deg, var(--gold) 0%, var(--medium-gold) 100%); border: none; border-radius: 10px; font-weight: 500; color: white; }
+    .btn-success { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); border: none; border-radius: 10px; }
+    .btn-danger  { background: linear-gradient(135deg, #dc3545 0%, #e74c3c 100%); border: none; border-radius: 10px; }
+
+    .progress { height: 10px; border-radius: 10px; background-color: var(--very-light-gray); }
+    .progress-bar { border-radius: 10px; transition: width 0.6s ease; }
+
+    .badge { border-radius: 10px; font-weight: 500; }
+
+    .form-control {
+        border: 2px solid var(--very-light-gray); border-radius: 10px; padding: 12px 15px; transition: all 0.3s ease;
+    }
+    .form-control:focus { border-color: var(--primary-color); box-shadow: 0 0 0 0.2rem rgba(16, 52, 87, 0.25); }
+
+    .table { border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+    .table thead th {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+        color: white; border: none; font-weight: 600; padding: 20px;
+    }
+    .table tbody tr:hover { background-color: var(--lightest-blue); }
+
+    .indicator {
+        width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        color: white; font-weight: bold; font-size: 1.2rem; margin: 0 auto; position: relative; overflow: hidden;
+    }
+    .indicator::before {
+        content: ''; position: absolute; inset: 0;
+        background: conic-gradient(
+            var(--current-color) 0deg,
+            var(--current-color) calc(var(--percentage) * 3.6deg),
+            var(--very-light-gray) calc(var(--percentage) * 3.6deg),
+            var(--very-light-gray) 360deg
+        );
+        border-radius: 50%; z-index: 1;
+    }
+    .indicator-value {
+        position: relative; z-index: 2; background: white; color: var(--dark-gray);
+        width: 70px; height: 70px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-weight: bold;
+    }
+
+    .stats-card { background: linear-gradient(135deg, var(--lightest-blue) 0%, white 100%); border-left: 5px solid var(--primary-color); transition: all 0.3s ease; }
+    .stats-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+
+    .calendar-day {
+        min-height: 150px; border: 1px solid var(--very-light-gray); border-radius: 10px; padding: 10px; margin: 5px; background: white; transition: all 0.3s ease;
+    }
+    .calendar-day:hover { background: var(--lightest-blue); border-color: var(--primary-color); }
+    .calendar-day.today { background: linear-gradient(135deg, var(--gold) 0%, var(--light-gold) 100%); color: white; }
+
+    .task-item { background: var(--lightest-blue); border-radius: 5px; padding: 5px 10px; margin: 3px 0; font-size: 0.9rem; border-left: 3px solid var(--primary-color); }
+    .task-completed { background: var(--lightest-gold); border-left-color: var(--gold); }
+
+    @media (max-width: 768px) {
+        .sidebar {
+            position: fixed; top: 56px; left: -250px; width: 250px; z-index: 1000; transition: left 0.3s ease;
+        }
+        .sidebar.show { left: 0; }
+        .main-content { margin-right: 0; padding: 20px 15px; }
+    }
+
+    .fade-in { animation: fadeIn 0.5s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .loading { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--very-light-gray); border-radius: 50%; border-top-color: var(--primary-color); animation: spin 1s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* احترام تفضيل تقليل الحركة */
+    @media (prefers-reduced-motion: reduce) {
+        .notification-badge, .bell-ring, .fade-in { animation: none !important; }
+    }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container-fluid">
+            <!-- زر إظهار/إخفاء الشريط الجانبي للجوال -->
+            <button class="btn btn-sm btn-light d-lg-none me-2" id="sidebarToggle" type="button" aria-label="Toggle sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <i class="fas fa-chart-line me-2"></i>
+                نظام إدارة الاستشارات
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if user.is_authenticated %}
+                    <!-- أيقونة الجرس مع عداد الملاحظات غير المقروءة -->
+                    <li class="nav-item">
+                        <a class="nav-link position-relative" href="{% url 'notes' %}" id="notificationBell" aria-label="الإشعارات">
+                            <i class="fas fa-bell fa-lg"></i>
+                            {% if unread_notes_count > 0 %}
+                            <span class="notification-badge" id="notificationCount">
+                                {% if unread_notes_count > 99 %}99+{% else %}{{ unread_notes_count }}{% endif %}
+                            </span>
+                            {% endif %}
+                        </a>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-2"></i>
+                            {{ user.get_full_name|default:user.username }}
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user-edit me-2"></i>الملف الشخصي</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>تسجيل الخروج
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid" style="margin-top: 56px;">
+        <div class="row">
+            {% if user.is_authenticated %}
+                <!-- Sidebar -->
+                <div class="col-md-3 col-lg-2 sidebar" id="sidebar">
+                    <div class="position-sticky pt-3">
+                        <ul class="nav nav-pills flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                    لوحة التحكم
+                                </a>
+                            </li>
+
+                            {% if user.user_type == 'consultant' %}
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'consultant_projects' %}active{% endif %}"
+                                       href="{% url 'consultant_projects' %}">
+                                        <i class="fas fa-briefcase me-2"></i>
+                                        <span>مشاريعي</span>
+                                        {% if projects_count %}
+                                            <span class="badge bg-primary ms-2">{{ projects_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'weekly_calendar' %}active{% endif %}" href="{% url 'weekly_calendar' %}">
+                                        <i class="fas fa-calendar-week"></i>
+                                        خطتي الاسبوعية
+                                    </a>
+                                </li>
+
+                                                            <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'monthly_plan' %}active{% endif %}" href="{% url 'monthly_plan' %}">
+                                        <i class="fas fa-calendar-week"></i>
+                                        خطتي الشهرية
+                                    </a>
+                                </li>
+
+                                                                                        <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'monthly_plan' %}active{% endif %}" href="{% url 'file_list' %}">
+                                        <i class="fas fa-calendar-week"></i>
+                                        مخرجاتي
+                                    </a>
+                                </li>
+                            <!--
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'annual_gantt' %}active{% endif %}" href="{% url 'annual_gantt' %}">
+                                        <i class="fas fa-chart-bar"></i>
+                                        الجانت تشارت السنوي
+                                    </a>
+                                </li>
+                                -->
+                            {% endif %}
+
+                            {% if user.user_type == 'admin' or user.user_type == 'manager' %}
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'manage_projects' %}active{% endif %}" href="{% url 'manage_projects' %}">
+                                        <i class="fas fa-project-diagram"></i>
+                                        إدارة المشاريع
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}" href="{% url 'reports' %}">
+                                        <i class="fas fa-chart-bar"></i>
+                                        أداء المستشارين
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'manage_users' %}active{% endif %}" href="{% url 'file_list' %}">
+                                        <i class="fas fa-users"></i>
+                                        المخرجات
+                                    </a>
+                                </li>
+                            {% endif %}
+                            <!--
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'emergency_tasks' %}active{% endif %}" href="{% url 'emergency_tasks' %}">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    المهام الطارئة
+                                </a>
+                            </li>
+                           -->
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'notes' %}active{% endif %}" href="{% url 'notes' %}">
+                                    <i class="fas fa-sticky-note"></i>
+                                    التواصل
+                                </a>
+                            </li>
+
+                            <!-- في base.html - إضافة في قائمة المستخدم -->
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'telegram_settings' %}">
+                                    <i class="fab fa-telegram-plane me-1"></i>
+                                    إعدادات تيليجرام
+                                    {% if not user.telegram_chat_id %}
+                                        <span class="badge bg-warning ms-1">غير مربوط</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+
+                            {% if user.user_type == 'admin' %}
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.resolver_match.url_name == 'system_settings' %}active{% endif %}" href="{% url 'system_settings' %}">
+                                        <i class="fas fa-cog"></i>
+                                        إعدادات النظام
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Main content -->
+                <div class="col-md-9 col-lg-10 main-content">
+            {% else %}
+                <div class="col-12">
+            {% endif %}
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% block content %}{% endblock %}
+                </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // CSRF Token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // تأثيرات دخول البطاقات
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                setTimeout(() => { card.classList.add('fade-in'); }, index * 100);
+            });
+        });
+
+        // مؤشرات دائرية
+        function updateIndicator(element, percentage) {
+            element.style.setProperty('--percentage', percentage);
+            const color = getIndicatorColor(percentage);
+            element.style.setProperty('--current-color', color);
+        }
+        function getIndicatorColor(percentage) {
+            if (percentage >= 80) return '#28a745';
+            if (percentage >= 60) return '#ffc107';
+            return '#dc3545';
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.indicator').forEach(indicator => {
+                const percentage = indicator.dataset.percentage || 0;
+                updateIndicator(indicator, percentage);
+            });
+        });
+
+        // تبديل الشريط الجانبي على الجوال
+        document.getElementById('sidebarToggle')?.addEventListener('click', function () {
+            document.getElementById('sidebar')?.classList.toggle('show');
+        });
+    </script>
+
+    <!-- إشعارات الجرس وتحميل القائمة المنسدلة (آمن مع الحراسة) -->
+    <script>
+(function() {
+  if (!window.__notesPollInitialized) {
+    window.__notesPollInitialized = true;
+  } else { return; }
+
+  const bell = document.getElementById('notificationBell');
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    bell?.addEventListener('click', function once() {
+      Notification.requestPermission();
+      bell.removeEventListener('click', once);
+    });
+  }
+
+  async function updateNotificationCount() {
+    try {
+      const res = await fetch('/api/unread-notes-count/', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const bellEl = document.getElementById('notificationBell');
+      if (!bellEl) return;
+
+      let countEl = document.getElementById('notificationCount');
+      const newCount = Number(data.count) || 0;
+
+      if (newCount > 0) {
+        if (!countEl) {
+          countEl = document.createElement('span');
+          countEl.className = 'notification-badge';
+          countEl.id = 'notificationCount';
+          bellEl.appendChild(countEl);
+        }
+        const oldCount = countEl.textContent === '99+' ? 99 : Number(countEl.textContent) || 0;
+        countEl.textContent = newCount > 99 ? '99+' : String(newCount);
+
+        if (newCount > oldCount) {
+          bellEl.classList.add('bell-ring');
+          setTimeout(() => bellEl.classList.remove('bell-ring'), 1000);
+
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('لديك ملاحظات جديدة!', { body: `لديك ${newCount - oldCount} ملاحظة جديدة` });
+          }
+        }
+      } else if (countEl) {
+        countEl.remove();
+      }
+    } catch (e) { console.error('Error updating notification count:', e); }
+  }
+
+  function toggleNotificationsDropdown() {
+    const existing = document.getElementById('notificationsDropdown');
+    if (existing) { existing.classList.toggle('show'); return; }
+    loadNotificationsDropdown();
+  }
+
+  async function loadNotificationsDropdown() {
+    try {
+      const res = await fetch('/api/recent-notes/', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      createNotificationsDropdown(Array.isArray(data.notes) ? data.notes : []);
+    } catch (e) { console.error(e); }
+  }
+
+  function createNotificationsDropdown(notes) {
+    const bellEl = document.getElementById('notificationBell');
+    if (!bellEl) return;
+
+    document.getElementById('notificationsDropdown')?.remove();
+
+    const dropdown = document.createElement('div');
+    dropdown.className = 'notifications-dropdown show';
+    dropdown.id = 'notificationsDropdown';
+
+    const header = document.createElement('div');
+    header.className = 'notifications-header';
+    const title = document.createElement('span');
+    title.textContent = 'الإشعارات الأخيرة';
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'btn btn-sm btn-light';
+    closeBtn.setAttribute('type', 'button');
+    closeBtn.innerHTML = '<i class="fas fa-times"></i>';
+    closeBtn.addEventListener('click', () => dropdown.classList.remove('show'));
+    header.appendChild(title);
+    header.appendChild(closeBtn);
+    dropdown.appendChild(header);
+
+    if (notes.length > 0) {
+      notes.forEach(note => {
+        const item = document.createElement('div');
+        item.className = 'notification-item' + (note.is_read ? '' : ' unread');
+        item.addEventListener('click', () => { window.location.href = `/note/${note.id}/`; });
+
+        const sender = document.createElement('div');
+        sender.className = 'sender';
+        sender.textContent = String(note.sender ?? '');
+
+        const subject = document.createElement('div');
+        subject.className = 'subject';
+        subject.textContent = String(note.subject ?? '');
+
+        const time = document.createElement('div');
+        time.className = 'time';
+        time.textContent = String(note.time_ago ?? '');
+
+        item.appendChild(sender);
+        item.appendChild(subject);
+        item.appendChild(time);
+        dropdown.appendChild(item);
+      });
+    } else {
+      const item = document.createElement('div');
+      item.className = 'notification-item';
+      const empty = document.createElement('div');
+      empty.className = 'text-center text-muted';
+      empty.textContent = 'لا توجد إشعارات جديدة';
+      item.appendChild(empty);
+      dropdown.appendChild(item);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'notifications-footer';
+    const allLink = document.createElement('a');
+    allLink.href = '/notes/';
+    allLink.textContent = 'عرض جميع الإشعارات';
+    footer.appendChild(allLink);
+    dropdown.appendChild(footer);
+
+    bellEl.parentElement.appendChild(dropdown);
+
+    setTimeout(() => {
+      document.addEventListener('click', function onDocClick(e) {
+        if (!bellEl.contains(e.target) && !dropdown.contains(e.target)) {
+          dropdown.classList.remove('show');
+          document.removeEventListener('click', onDocClick);
+        }
+      });
+    }, 0);
+  }
+
+  (function initialBellEffect(){
+    const bellEl = document.getElementById('notificationBell');
+    const count = document.getElementById('notificationCount');
+    if (bellEl && count && Number(count.textContent) > 0) {
+      bellEl.classList.add('bell-ring');
+      setTimeout(() => bellEl.classList.remove('bell-ring'), 1000);
+    }
+  })();
+
+  updateNotificationCount();
+  window.__notesPollInterval = setInterval(updateNotificationCount, 30000);
+
+  bell?.addEventListener('click', function(e) {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      toggleNotificationsDropdown();
+    }
+  });
+
+  bell?.setAttribute('aria-label', 'الإشعارات');
+})();
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

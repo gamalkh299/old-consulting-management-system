@@ -1,0 +1,166 @@
+<!-- =============================================== -->
+<!-- templates/management/manage_users.html -->
+<!-- =============================================== -->
+{% extends 'base.html' %}
+
+{% block title %}إدارة المستخدمين{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">إدارة المستخدمين</h1>
+            <p class="text-muted">إدارة جميع مستخدمي النظام</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'add_user' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>إضافة مستخدم جديد
+            </a>
+        </div>
+    </div>
+
+    <!-- إحصائيات المستخدمين -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">{{ users|length }}</h3>
+                    <h6>إجمالي المستخدمين</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-success">
+                        {% for user in users %}{% if user.user_type == 'consultant' %}{{ forloop.counter }}{% endif %}{% endfor %}
+                    </h3>
+                    <h6>المستشارين</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">
+                        {% for user in users %}{% if user.user_type == 'manager' %}{{ forloop.counter }}{% endif %}{% endfor %}
+                    </h3>
+                    <h6>المديرين</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3 class="text-info">
+                        {% for user in users %}{% if user.user_type == 'admin' %}{{ forloop.counter }}{% endif %}{% endfor %}
+                    </h3>
+                    <h6>مديري النظام</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>المستخدم</th>
+                                    <th>النوع</th>
+                                    <th>البريد الإلكتروني</th>
+                                    <th>الهاتف</th>
+                                    <th>تاريخ الانضمام</th>
+                                    <th>الحالة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-user-circle fa-2x text-muted me-3"></i>
+                                            <div>
+                                                <h6 class="mb-0">{{ user.get_full_name|default:user.username }}</h6>
+                                                <small class="text-muted">{{ user.username }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            {% if user.user_type == 'admin' %}bg-danger
+                                            {% elif user.user_type == 'manager' %}bg-warning
+                                            {% else %}bg-primary
+                                            {% endif %}">
+                                            {{ user.get_user_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ user.email }}</td>
+                                    <td>{{ user.phone|default:"-" }}</td>
+                                    <td>{{ user.date_joined|date:"Y/m/d" }}</td>
+                                    <td>
+                                        {% if user.is_active %}
+                                            <span class="badge bg-success">نشط</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">معطل</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="editUser({{ user.id }})">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-info" onclick="viewProfile({{ user.id }})">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            {% if user.is_active %}
+                                            <button class="btn btn-sm btn-outline-warning" onclick="toggleUser({{ user.id }}, false)">
+                                                <i class="fas fa-user-slash"></i>
+                                            </button>
+                                            {% else %}
+                                            <button class="btn btn-sm btn-outline-success" onclick="toggleUser({{ user.id }}, true)">
+                                                <i class="fas fa-user-check"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                        <h5 class="text-muted">لا توجد مستخدمين</h5>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editUser(userId) {
+    window.location.href = `/edit-user/${userId}/`;
+}
+
+function viewProfile(userId) {
+    window.location.href = `/user-profile/${userId}/`;
+}
+
+function toggleUser(userId, activate) {
+    const action = activate ? 'تفعيل' : 'تعطيل';
+    if (confirm(`هل تريد ${action} هذا المستخدم؟`)) {
+        // إضافة استدعاء AJAX هنا
+        console.log(`${action} المستخدم ${userId}`);
+    }
+}
+</script>
+{% endblock %}

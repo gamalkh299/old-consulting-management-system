@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}طلبات المساعدة{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">طلبات المساعدة</h1>
+            <p class="text-muted">إدارة ومتابعة طلبات المساعدة</p>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if user.user_type == 'consultant' %}
+            <a href="{% url 'request_assistance' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>طلب مساعدة جديد
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if user.user_type == 'consultant' %}
+    <!-- عرض المستشار -->
+    <div class="row">
+        <!-- الطلبات المرسلة -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-paper-plane me-2"></i>طلباتي المرسلة</h5>
+                </div>
+                <div class="card-body">
+                    {% for request in sent_requests %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ request.title }}</h6>
+                                <p class="text-muted mb-2">{{ request.description|truncatechars:100 }}</p>
+                                <div class="d-flex gap-2 mb-2">
+                                    <span class="badge bg-{% if request.priority == 'urgent' %}danger{% elif request.priority == 'high' %}warning{% elif request.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                        {{ request.get_priority_display }}
+                                    </span>
+                                    <span class="badge bg-{% if request.status == 'completed' %}success{% elif request.status == 'in_progress' %}primary{% elif request.status == 'assigned' %}info{% elif request.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                                        {{ request.get_status_display }}
+                                    </span>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>{{ request.created_at|date:"Y/m/d" }}
+                                    {% if request.assigned_consultant %}
+                                    | <i class="fas fa-user me-1"></i>{{ request.assigned_consultant.get_full_name }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% if request.manager_notes %}
+                        <div class="alert alert-info mt-2 mb-0">
+                            <small><strong>ملاحظات المدير:</strong> {{ request.manager_notes }}</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">لا توجد طلبات مرسلة</h6>
+                        <a href="{% url 'request_assistance' %}" class="btn btn-sm btn-primary mt-2">
+                            إرسال طلب جديد
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- الطلبات المستلمة -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-hands-helping me-2"></i>طلبات معينة لي</h5>
+                </div>
+                <div class="card-body">
+                    {% for request in received_requests %}
+                    <div class="border rounded p-3 mb-3 {% if request.status == 'assigned' %}border-warning{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ request.title }}</h6>
+                                <p class="text-muted mb-2">{{ request.description|truncatechars:100 }}</p>
+                                <div class="d-flex gap-2 mb-2">
+                                    <span class="badge bg-{% if request.priority == 'urgent' %}danger{% elif request.priority == 'high' %}warning{% elif request.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                        {{ request.get_priority_display }}
+                                    </span>
+                                    <span class="badge bg-{% if request.status == 'completed' %}success{% elif request.status == 'in_progress' %}primary{% elif request.status == 'assigned' %}info{% else %}warning{% endif %}">
+                                        {{ request.get_status_display }}
+                                    </span>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-user me-1"></i>من: {{ request.requesting_consultant.get_full_name }}
+                                    | <i class="fas fa-calendar me-1"></i>{{ request.due_date|date:"Y/m/d" }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            {% if request.status == 'assigned' %}
+                            <button class="btn btn-sm btn-success" onclick="updateStatus({{ request.id }}, 'in_progress')">
+                                <i class="fas fa-play me-1"></i>بدء العمل
+                            </button>
+                            {% elif request.status == 'in_progress' %}
+                            <button class="btn btn-sm btn-primary" onclick="updateStatus({{ request.id }}, 'completed')">
+                                <i class="fas fa-check me-1"></i>تم الإنجاز
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-hands-helping fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">لا توجد طلبات معينة لك</h6>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif user.user_type in 'admin,manager' %}
+    <!-- عرض المدير -->
+    
+    <!-- الطلبات المعلقة -->
+    {% if pending_requests %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning">
+                <h5 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>طلبات تحتاج معالجة</h5>
+                <p>يوجد {{ pending_requests.count }} طلب مساعدة بانتظار التعيين</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>جميع طلبات المساعدة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>العنوان</th>
+                                    <th>الطالب</th>
+                                    <th>الأولوية</th>
+                                    <th>الحالة</th>
+                                    <th>المستشار المعين</th>
+                                    <th>تاريخ الطلب</th>
+                                    <th>تاريخ الاستحقاق</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in all_requests %}
+                                <tr class="{% if request.status == 'pending' %}table-warning{% endif %}">
+                                    <td>
+                                        <strong>{{ request.title|truncatechars:30 }}</strong>
+                                        {% if request.deliverable %}
+                                        <br><small class="text-muted">مخرج: {{ request.deliverable.title|truncatechars:20 }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ request.requesting_consultant.get_full_name }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if request.priority == 'urgent' %}danger{% elif request.priority == 'high' %}warning{% elif request.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                            {{ request.get_priority_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if request.status == 'completed' %}success{% elif request.status == 'in_progress' %}primary{% elif request.status == 'assigned' %}info{% elif request.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                                            {{ request.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if request.assigned_consultant %}
+                                            {{ request.assigned_consultant.get_full_name }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ request.created_at|date:"Y/m/d" }}</td>
+                                    <td>{{ request.due_date|date:"Y/m/d" }}</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="viewDetails({{ request.id }})" title="عرض التفاصيل">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            {% if request.status == 'pending' %}
+                                            <a href="{% url 'assign_assistance' request.id %}" class="btn btn-sm btn-outline-success" title="تعيين مستشار">
+                                                <i class="fas fa-user-plus"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-4">
+                                        <i class="fas fa-hands-helping fa-3x text-muted mb-3"></i>
+                                        <h6 class="text-muted">لا توجد طلبات مساعدة</h6>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal لعرض التفاصيل -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تفاصيل طلب المساعدة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalContent">
+                <!-- سيتم تحميل المحتوى هنا -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateStatus(requestId, newStatus) {
+    if (confirm('هل تريد تحديث حالة الطلب؟')) {
+        fetch(`/update-assistance-status/${requestId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('حدث خطأ في التحديث');
+            }
+        });
+    }
+}
+
+function viewDetails(requestId) {
+    // يمكن تحميل التفاصيل عبر AJAX
+    const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+    document.getElementById('modalContent').innerHTML = '<p>جاري تحميل التفاصيل...</p>';
+    modal.show();
+    
+    // هنا يمكن إضافة استدعاء AJAX لتحميل التفاصيل
+}
+</script>
+{% endblock %}

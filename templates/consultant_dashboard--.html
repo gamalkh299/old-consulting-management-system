@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+
+{% block title %}لوحة تحكم المستشار{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">مرحباً {{ user.get_full_name|default:user.username }}</h1>
+            <p class="text-muted">لوحة التحكم الشاملة - نظرة عامة على جميع المهام والأنشطة</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <a href="{% url 'weekly_calendar' %}" class="btn btn-primary">
+                    <i class="fas fa-calendar-week me-1"></i>التقويم الأسبوعي
+                </a>
+                <a href="{% url 'monthly_plan' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-calendar-alt me-1"></i>الخطة الشهرية
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- مؤشرات الأداء العامة -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card border-start border-4 border-primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">الأداء اليومي</h6>
+                            <h3 class="mb-0">{{ performance_metrics.daily.percentage|floatformat:0 }}%</h3>
+                            <small class="text-muted">{{ performance_metrics.daily.completed }}/{{ performance_metrics.daily.total }} مهمة</small>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size: 2rem; color: {{ performance_metrics.daily.color }};">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">الأداء الأسبوعي</h6>
+                            <h3 class="mb-0">{{ performance_metrics.weekly.percentage|floatformat:0 }}%</h3>
+                            <small class="text-muted">{{ performance_metrics.weekly.completed }}/{{ performance_metrics.weekly.total }} مهمة</small>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size: 2rem; color: {{ performance_metrics.weekly.color }};">
+                                <i class="fas fa-calendar-week"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card border-start border-4 border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">الأداء الشهري</h6>
+                            <h3 class="mb-0">{{ performance_metrics.monthly.percentage|floatformat:0 }}%</h3>
+                            <small class="text-muted">{{ performance_metrics.monthly.completed }}/{{ performance_metrics.monthly.total }} مهمة</small>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size: 2rem; color: {{ performance_metrics.monthly.color }};">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card stats-card border-start border-4 border-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-1">تقدم المشروع</h6>
+                            <h3 class="mb-0">{{ project_stats.completion|floatformat:0|default:0 }}%</h3>
+                            <small class="text-muted">{{ project_stats.project.title|truncatechars:20|default:"لا يوجد مشروع" }}</small>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size: 2rem; color: {{ project_stats.completion_color|default:'#6c757d' }};">
+                                <i class="fas fa-project-diagram"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ملخص تقدم الخطة -->
+    {% if project_stats.project %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-gradient text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>ملخص تقدم الخطة - {{ project_stats.project.title }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- المحاور الرئيسية -->
+                        <div class="col-md-6 mb-3">
+                            <h6 class="mb-3"><i class="fas fa-sitemap me-2"></i>المحاور الرئيسية</h6>
+                            {% for axis_data in project_stats.main_axes %}
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold">{{ axis_data.axis.title }}</span>
+                                    <span class="badge" style="background-color: {{ axis_data.color }};">
+                                        {{ axis_data.completion|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar" style="width: {{ axis_data.completion }}%; background-color: {{ axis_data.color }};"></div>
+                                </div>
+                                <small class="text-muted">{{ axis_data.sub_axes_count }} محور فرعي</small>
+                            </div>
+                            {% empty %}
+                            <p class="text-muted">لا توجد محاور رئيسية</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- المخرجات -->
+                        <div class="col-md-6 mb-3">
+                            <h6 class="mb-3"><i class="fas fa-tasks me-2"></i>حالة المخرجات</h6>
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="card bg-success text-white">
+                                        <div class="card-body p-2">
+                                            <h4>{{ project_stats.deliverables.completed }}</h4>
+                                            <small>مكتمل</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="card bg-warning text-white">
+                                        <div class="card-body p-2">
+                                            <h4>{{ project_stats.deliverables.in_progress }}</h4>
+                                            <small>جاري</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="card bg-secondary text-white">
+                                        <div class="card-body p-2">
+                                            <h4>{{ project_stats.deliverables.pending }}</h4>
+                                            <small>لم يبدأ</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>إجمالي الأنشطة</span>
+                                    <span class="badge bg-primary">{{ project_stats.activities_count }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>إجمالي المخرجات</span>
+                                    <span class="badge bg-info">{{ project_stats.deliverables.total }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- المهام والأنشطة -->
+    <div class="row mb-4">
+        <!-- التقويم الأسبوعي المصغر -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-week me-2"></i>الأسبوع الحالي</h5>
+                    <div>
+                        <a href="{% url 'add_daily_task' %}" class="btn btn-sm btn-success">
+                            <i class="fas fa-plus me-1"></i>إضافة مهمة
+                        </a>
+                        <a href="{% url 'weekly_calendar' %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-expand me-1"></i>عرض كامل
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for day, tasks in days_tasks.items %}
+                        <div class="col">
+                            <div class="text-center mb-2">
+                                <small class="fw-bold">
+                                    {% if day.weekday == 0 %}الاثنين
+                                    {% elif day.weekday == 1 %}الثلاثاء
+                                    {% elif day.weekday == 2 %}الأربعاء
+                                    {% elif day.weekday == 3 %}الخميس
+                                    {% elif day.weekday == 4 %}الجمعة
+                                    {% elif day.weekday == 5 %}السبت
+                                    {% else %}الأحد{% endif %}
+                                </small>
+                                <br>
+                                <small class="text-muted">{{ day|date:"d/m" }}</small>
+                            </div>
+                            <div class="day-tasks" style="min-height: 100px; background: #f8f9fa; border-radius: 8px; padding: 5px;">
+                                {% for task in tasks %}
+                                <div class="task-mini mb-1 p-1 bg-white rounded" style="font-size: 0.75rem;">
+                                    <i class="fas fa-{% if task.task_type == 'meeting' %}users{% elif task.task_type == 'deliverable' %}file-alt{% elif task.task_type == 'creative' %}lightbulb{% else %}tasks{% endif %} me-1"></i>
+                                    {{ task.title|truncatechars:15 }}
+                                    {% if task.is_completed %}
+                                    <i class="fas fa-check text-success float-end"></i>
+                                    {% endif %}
+                                </div>
+                                {% empty %}
+                                <div class="text-center text-muted">
+                                    <small>-</small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المهام حسب النوع -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-layer-group me-2"></i>المهام حسب النوع</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="fas fa-users text-primary me-2"></i>اجتماعات</span>
+                            <span class="badge bg-primary">{{ tasks_by_type.meetings.count }}</span>
+                        </div>
+                        {% for meeting in tasks_by_type.meetings|slice:":2" %}
+                        <small class="d-block text-muted ps-4">• {{ meeting.title|truncatechars:25 }} - {{ meeting.date|date:"d/m" }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="fas fa-file-alt text-success me-2"></i>مخرجات</span>
+                            <span class="badge bg-success">{{ tasks_by_type.deliverables.count }}</span>
+                        </div>
+                        {% for deliverable in tasks_by_type.deliverables|slice:":2" %}
+                        <small class="d-block text-muted ps-4">• {{ deliverable.title|truncatechars:25 }} - {{ deliverable.date|date:"d/m" }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="fas fa-lightbulb text-warning me-2"></i>مهام إبداعية</span>
+                            <span class="badge bg-warning">{{ tasks_by_type.creative.count }}</span>
+                        </div>
+                        {% for creative in tasks_by_type.creative|slice:":2" %}
+                        <small class="d-block text-muted ps-4">• {{ creative.title|truncatechars:25 }} - {{ creative.date|date:"d/m" }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="fas fa-tasks text-info me-2"></i>مهام عادية</span>
+                            <span class="badge bg-info">{{ tasks_by_type.regular.count }}</span>
+                        </div>
+                        {% for regular in tasks_by_type.regular|slice:":2" %}
+                        <small class="d-block text-muted ps-4">• {{ regular.title|truncatechars:25 }} - {{ regular.date|date:"d/m" }}</small>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- المهام والطلبات -->
+    <div class="row">
+        <!-- المهام الجديدة المستلمة -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h6 class="mb-0"><i class="fas fa-bell me-2"></i>مهام جديدة من الإدارة</h6>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% for task in new_tasks %}
+                    <div class="alert alert-danger d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <h6 class="mb-1">{{ task.title }}</h6>
+                            <small>استحقاق: {{ task.due_date|date:"Y/m/d" }}</small>
+                        </div>
+                        <span class="badge bg-{% if task.priority == 'high' %}danger{% elif task.priority == 'medium' %}warning{% else %}secondary{% endif %}">
+                            {{ task.get_priority_display }}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">لا توجد مهام جديدة</p>
+                    {% endfor %}
+                    {% if new_tasks %}
+                    <div class="text-center">
+                        <a href="{% url 'emergency_tasks' %}" class="btn btn-sm btn-outline-danger">عرض الكل</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- طلبات المساعدة المرسلة -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0"><i class="fas fa-hands-helping me-2"></i>طلبات المساعدة المرسلة</h6>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% for request in assistance_requests_sent %}
+                    <div class="border rounded p-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1">{{ request.title|truncatechars:30 }}</h6>
+                            <span class="badge bg-{% if request.status == 'completed' %}success{% elif request.status == 'assigned' %}primary{% else %}secondary{% endif %}">
+                                {{ request.get_status_display }}
+                            </span>
+                        </div>
+                        <small class="text-muted">{{ request.created_at|date:"Y/m/d" }}</small>
+                        {% if request.assigned_consultant %}
+                        <br><small class="text-success">معين لـ: {{ request.assigned_consultant.get_full_name }}</small>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">لا توجد طلبات مرسلة</p>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'request_assistance' %}" class="btn btn-sm btn-warning">
+                            <i class="fas fa-plus me-1"></i>طلب مساعدة جديد
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- المهام المعلقة للاعتماد -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-clock me-2"></i>بانتظار الاعتماد</h6>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    {% for approval in pending_approvals %}
+                    <div class="border rounded p-2 mb-2">
+                        <h6 class="mb-1">{{ approval.daily_task.title|truncatechars:30 }}</h6>
+                        <small class="text-muted">مُقدم: {{ approval.submitted_at|date:"Y/m/d H:i" }}</small>
+                        <div class="mt-1">
+                            <span class="badge bg-warning">قيد المراجعة</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">لا توجد مهام معلقة</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient {
+    background: linear-gradient(135deg, #103457 0%, #1f4e78 100%);
+}
+
+.day-tasks {
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.task-mini {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.task-mini:hover {
+    background-color: #e9ecef !important;
+    transform: translateX(-2px);
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+}
+</style>
+{% endblock %}

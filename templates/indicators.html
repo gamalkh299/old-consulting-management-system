@@ -1,0 +1,55 @@
+<!-- =============================================== -->
+<!-- templates/components/indicators.html -->
+<!-- =============================================== -->
+<!-- مؤشرات الأداء المختلفة -->
+
+<!-- مؤشر دائري -->
+<div class="performance-indicator text-center">
+    <div class="indicator" data-percentage="{{ percentage }}" style="--percentage: {{ percentage }}; --current-color: {{ color }}; width: {{ size|default:100 }}px; height: {{ size|default:100 }}px;">
+        <div class="indicator-value" style="width: {{ inner_size|default:70 }}px; height: {{ inner_size|default:70 }}px;">
+            {{ percentage|floatformat:0 }}%
+        </div>
+    </div>
+    <h6 class="mt-2">{{ title }}</h6>
+    <p class="text-muted small">{{ description }}</p>
+</div>
+
+<!-- مؤشر شريط -->
+<div class="progress-indicator mb-3">
+    <div class="d-flex justify-content-between mb-1">
+        <span class="fw-bold">{{ title }}</span>
+        <span class="text-muted">{{ percentage|floatformat:1 }}%</span>
+    </div>
+    <div class="progress" style="height: {{ height|default:10 }}px;">
+        <div class="progress-bar" style="width: {{ percentage }}%; background-color: {{ color }};" role="progressbar"></div>
+    </div>
+    {% if description %}
+    <small class="text-muted">{{ description }}</small>
+    {% endif %}
+</div>
+
+<!-- مؤشر نصي -->
+<div class="text-indicator text-center">
+    <h2 class="mb-1" style="color: {{ color }};">{{ value }}</h2>
+    <h6 class="text-muted">{{ title }}</h6>
+    {% if change %}
+    <small class="{% if change > 0 %}text-success{% elif change < 0 %}text-danger{% else %}text-muted{% endif %}">
+        <i class="fas fa-{% if change > 0 %}arrow-up{% elif change < 0 %}arrow-down{% else %}minus{% endif %} me-1"></i>
+        {{ change|floatformat:1 }}%
+    </small>
+    {% endif %}
+</div>
+
+<!-- مؤشر حالة -->
+<div class="status-indicator">
+    <span class="badge
+        {% if status == 'success' %}bg-success
+        {% elif status == 'warning' %}bg-warning
+        {% elif status == 'danger' %}bg-danger
+        {% elif status == 'info' %}bg-info
+        {% else %}bg-secondary
+        {% endif %}">
+        {% if icon %}<i class="fas fa-{{ icon }} me-1"></i>{% endif %}
+        {{ text }}
+    </span>
+</div>

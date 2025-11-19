@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}التقارير والإحصائيات{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">التقارير والإحصائيات</h1>
+            <p class="text-muted">تقارير شاملة حول أداء المشاريع والمستشارين</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'export_report' %}" class="btn btn-success">
+                <i class="fas fa-download me-2"></i>تصدير التقرير
+            </a>
+        </div>
+    </div>
+
+    <!-- إحصائيات عامة -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ total_projects }}</h2>
+                    <h5 class="card-title">إجمالي المشاريع</h5>
+                    <p class="text-muted">مشروع نشط</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">{{ total_consultants }}</h2>
+                    <h5 class="card-title">عدد المستشارين</h5>
+                    <p class="text-muted">مستشار نشط</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning">{{ projects_progress|length }}</h2>
+                    <h5 class="card-title">مشاريع قيد التنفيذ</h5>
+                    <p class="text-muted">مشروع</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقدم المشاريع -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-chart-bar me-2"></i>تقدم المشاريع</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for project_data in projects_progress %}
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card border-start border-4" style="border-color: {{ project_data.color }} !important;">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="card-title mb-1">{{ project_data.project.title }}</h6>
+                                            <small class="text-muted">{{ project_data.project.consultant.get_full_name }}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <h5 class="mb-0" style="color: {{ project_data.color }};">{{ project_data.completion|floatformat:1 }}%</h5>
+                                        </div>
+                                    </div>
+                                    <div class="progress mt-2" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ project_data.completion }}%; background-color: {{ project_data.color }};"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- أداء المستشارين -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-users me-2"></i>أداء المستشارين</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>المستشار</th>
+                                    <th>عدد المشاريع</th>
+                                    <th>متوسط الإنجاز</th>
+                                    <th>المؤشر</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for consultant_data in consultants_progress %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3">
+                                                <i class="fas fa-user-circle fa-2x text-muted"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">{{ consultant_data.consultant.get_full_name }}</h6>
+                                                <small class="text-muted">{{ consultant_data.consultant.email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ consultant_data.projects_count }}</span>
+                                    </td>
+                                    <td>{{ consultant_data.avg_completion|floatformat:1 }}%</td>
+                                    <td>
+                                        <div class="indicator" data-percentage="{{ consultant_data.avg_completion }}" style="--percentage: {{ consultant_data.avg_completion }}; --current-color: {{ consultant_data.color }}; width: 40px; height: 40px;">
+                                            <div class="indicator-value" style="width: 30px; height: 30px; font-size: 0.7rem;">{{ consultant_data.avg_completion|floatformat:0 }}%</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'consultant_performance' consultant_data.consultant.id %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-chart-line me-1"></i>تفاصيل
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,332 @@
+{ % extends
+'base.html' %}
+
+{ % block
+title %}إضافة
+مهمة
+يومية
+{ % endblock %}
+
+{ % block
+content %}
+< div
+
+
+class ="fade-in" >
+
+< div
+
+
+class ="row mb-4" >
+
+< div
+
+
+class ="col-12" >
+
+< h1
+
+
+class ="mb-0" > إضافة مهمة يومية < / h1 >
+
+< nav
+aria - label = "breadcrumb" >
+< ol
+
+
+class ="breadcrumb" >
+
+< li
+
+
+class ="breadcrumb-item" > < a href="{% url 'dashboard' %}" > الرئيسية < / a > < / li >
+
+< li
+
+
+class ="breadcrumb-item" > < a href="{% url 'weekly_calendar' %}" > التقويم الأسبوعي < / a > < / li >
+
+< li
+
+
+class ="breadcrumb-item active" > إضافة مهمة < / li >
+
+< / ol >
+< / nav >
+< / div >
+< / div >
+
+< div
+
+
+class ="row justify-content-center" >
+
+< div
+
+
+class ="col-md-8" >
+
+< div
+
+
+class ="card" >
+
+< div
+
+
+class ="card-header" >
+
+< h4
+
+
+class ="mb-0" > < i class ="fas fa-plus me-2" > < / i > بيانات المهمة الجديدة < / h4 >
+
+< / div >
+< div
+
+
+class ="card-body" >
+
+< form
+method = "post" >
+{ % csrf_token %}
+< div
+
+
+class ="row" >
+
+< div
+
+
+class ="col-md-6 mb-3" >
+
+< label
+for ="{{ form.task_type.id_for_label }}" class ="form-label" > {{form.task_type.label}} < / label >
+{{form.task_type}}
+{ % if form.task_type.errors %}
+< div
+
+
+class ="text-danger" > {{form.task_type.errors}} < / div >
+
+
+{ % endif %}
+< / div >
+
+< div
+
+
+class ="col-md-6 mb-3" >
+
+< label
+for ="{{ form.date.id_for_label }}" class ="form-label" > {{form.date.label}} < / label >
+{{form.date}}
+{ % if form.date.errors %}
+< div
+
+
+class ="text-danger" > {{form.date.errors}} < / div >
+
+
+{ % endif %}
+< / div >
+
+< div
+
+
+class ="col-12 mb-3" >
+
+< label
+for ="{{ form.title.id_for_label }}" class ="form-label" > {{form.title.label}} < / label >
+{{form.title}}
+{ % if form.title.errors %}
+< div
+
+
+class ="text-danger" > {{form.title.errors}} < / div >
+
+
+{ % endif %}
+< / div >
+
+< div
+
+
+class ="col-12 mb-3" >
+
+< label
+for ="{{ form.deliverable.id_for_label }}" class ="form-label" > {{form.deliverable.label}} < / label >
+{{form.deliverable}}
+{ % if form.deliverable.errors %}
+< div
+
+
+class ="text-danger" > {{form.deliverable.errors}} < / div >
+
+
+{ % endif %}
+< small
+
+
+class ="form-text text-muted" > اختر المخرج المرتبط بهذه المهمة < / small >
+
+< / div >
+
+< div
+
+
+class ="col-12 mb-3" >
+
+< label
+for ="{{ form.description.id_for_label }}" class ="form-label" > {{form.description.label}} < / label >
+{{form.description}}
+{ % if form.description.errors %}
+< div
+
+
+class ="text-danger" > {{form.description.errors}} < / div >
+
+
+{ % endif %}
+< / div >
+< / div >
+
+< div
+
+
+class ="text-end" >
+
+< a
+href = "{% url 'weekly_calendar' %}"
+
+
+class ="btn btn-secondary me-2" > إلغاء < / a >
+
+< button
+type = "submit"
+
+
+class ="btn btn-primary" >
+
+< i
+
+
+class ="fas fa-save me-2" > < / i > حفظ المهمة
+
+< / button >
+< / div >
+< / form >
+< / div >
+< / div >
+< / div >
+< / div >
+
+< !-- معلومات
+المخرجات
+المتاحة -->
+{ % if consultant_deliverables %}
+< div
+
+
+class ="row mt-4" >
+
+< div
+
+
+class ="col-12" >
+
+< div
+
+
+class ="card" >
+
+< div
+
+
+class ="card-header" >
+
+< h5
+
+
+class ="mb-0" > < i class ="fas fa-info-circle me-2" > < / i > المخرجات المتاحة < / h5 >
+
+< / div >
+< div
+
+
+class ="card-body" >
+
+< div
+
+
+class ="row" >
+
+
+{ %
+for deliverable in consultant_deliverables %}
+< div
+
+
+class ="col-md-6 mb-3" >
+
+< div
+
+
+class ="card border-start border-4 border-primary" >
+
+< div
+
+
+class ="card-body" >
+
+< h6
+
+
+class ="card-title" > {{deliverable.title}} < / h6 >
+
+< p
+
+
+class ="text-muted mb-1" > {{deliverable.activity.sub_axis.main_axis.title}} < / p >
+
+< small
+
+
+class ="text-muted" > {{deliverable.description | truncatechars:100
+
+}} < / small >
+< div
+
+
+class ="mt-2" >
+
+< div
+
+
+class ="progress" style="height: 6px;" >
+
+< div
+
+
+class ="progress-bar" style="width: {{ deliverable.completion_percentage }}%" > < / div >
+
+< / div >
+< small
+
+
+class ="text-muted" > {{deliverable.completion_percentage | floatformat:1
+
+}} %مكتمل < / small >
+< / div >
+< / div >
+< / div >
+< / div >
+{ % endfor %}
+< / div >
+< / div >
+< / div >
+< / div >
+< / div >
+{ % endif %}
+< / div >
+{ % endblock %}

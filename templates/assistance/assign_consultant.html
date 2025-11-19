@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block title %}تعيين مستشار للمساعدة{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">تعيين مستشار للمساعدة</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">الرئيسية</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'assistance_requests' %}">طلبات المساعدة</a></li>
+                    <li class="breadcrumb-item active">تعيين مستشار</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- تفاصيل الطلب -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>تفاصيل طلب المساعدة</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ assistance_request.title }}</h6>
+                    <p class="text-muted">{{ assistance_request.description }}</p>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <small class="text-muted">الطالب:</small><br>
+                            <strong>{{ assistance_request.requesting_consultant.get_full_name }}</strong>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">الأولوية:</small><br>
+                            <span class="badge bg-{% if assistance_request.priority == 'urgent' %}danger{% elif assistance_request.priority == 'high' %}warning{% elif assistance_request.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                {{ assistance_request.get_priority_display }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">تاريخ الطلب:</small><br>
+                            <strong>{{ assistance_request.created_at|date:"Y/m/d" }}</strong>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">تاريخ الاستحقاق:</small><br>
+                            <strong>{{ assistance_request.due_date|date:"Y/m/d" }}</strong>
+                        </div>
+                    </div>
+                    
+                    {% if assistance_request.deliverable %}
+                    <hr>
+                    <div>
+                        <small class="text-muted">المخرج المرتبط:</small><br>
+                        <strong>{{ assistance_request.deliverable.title }}</strong>
+                    </div>
+                    {% endif %}
+                    
+                    {% if assistance_request.assigned_consultant %}
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>تنبيه:</strong> هذا الطلب معين حالياً لـ: {{ assistance_request.assigned_consultant.get_full_name }}
+                        <br>سيتم إلغاء التعيين السابق وتحويله للمستشار الجديد.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- تعيين المستشار -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>تعيين مستشار</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="consultant_id" class="form-label">اختر المستشار <span class="text-danger">*</span></label>
+                            <select class="form-select" id="consultant_id" name="consultant_id" required onchange="showConsultantInfo(this.value)">
+                                <option value="">-- اختر مستشار --</option>
+                                {% for consultant in available_consultants %}
+                                <option value="{{ consultant.id }}" 
+                                        data-projects="{{ consultant.project_set.count }}"
+                                        data-tasks="{{ consultant.assigned_assistance.filter.status__in='assigned,in_progress'.count }}"
+                                        {% if assistance_request.assigned_consultant == consultant %}selected{% endif %}>
+                                    {{ consultant.get_full_name }} - ({{ consultant.project_set.count }} مشروع)
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- معلومات المستشار المختار -->
+                        <div id="consultantInfo" class="alert alert-info d-none">
+                            <h6>معلومات المستشار:</h6>
+                            <div id="consultantDetails"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="manager_notes" class="form-label">ملاحظات المدير</label>
+                            <textarea class="form-control" id="manager_notes" name="manager_notes" rows="4" 
+                                      placeholder="أي ملاحظات أو توجيهات للمستشار المعين...">{{ assistance_request.manager_notes }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="new_due_date" class="form-label">تعديل تاريخ الاستحقاق (اختياري)</label>
+                            <input type="date" class="form-control" id="new_due_date" name="new_due_date" 
+                                   value="{{ assistance_request.due_date|date:'Y-m-d' }}">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="priority" class="form-label">تعديل الأولوية</label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="low" {% if assistance_request.priority == 'low' %}selected{% endif %}>منخفضة</option>
+                                <option value="medium" {% if assistance_request.priority == 'medium' %}selected{% endif %}>متوسطة</option>
+                                <option value="high" {% if assistance_request.priority == 'high' %}selected{% endif %}>عالية</option>
+                                <option value="urgent" {% if assistance_request.priority == 'urgent' %}selected{% endif %}>عاجلة</option>
+                            </select>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="send_notification" name="send_notification" checked>
+                            <label class="form-check-label" for="send_notification">
+                                إرسال إشعار للمستشار المعين
+                            </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="notify_requester" name="notify_requester" checked>
+                            <label class="form-check-label" for="notify_requester">
+                                إشعار صاحب الطلب بالتعيين
+                            </label>
+                        </div>
+
+                        <div class="text-end">
+                            <a href="{% url 'assistance_requests' %}" class="btn btn-secondary me-2">
+                                <i class="fas fa-times me-1"></i>إلغاء
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-user-check me-1"></i>تعيين المستشار
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- إحصائيات المستشارين -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>حمل العمل للمستشارين</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>المستشار</th>
+                                    <th>المشاريع</th>
+                                    <th>المساعدات النشطة</th>
+                                    <th>التوفر</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for consultant in available_consultants %}
+                                <tr>
+                                    <td>{{ consultant.get_full_name|truncatechars:20 }}</td>
+                                    <td>{{ consultant.project_set.count }}</td>
+                                    <td>
+                                        {% with active_assists=consultant.assigned_assistance.filter.status__in='assigned,in_progress'.count %}
+                                        <span class="badge bg-{% if active_assists > 3 %}danger{% elif active_assists > 1 %}warning{% else %}success{% endif %}">
+                                            {{ active_assists }}
+                                        </span>
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        {% with active_assists=consultant.assigned_assistance.filter.status__in='assigned,in_progress'.count %}
+                                        {% if active_assists > 3 %}
+                                            <span class="text-danger">مشغول</span>
+                                        {% elif active_assists > 1 %}
+                                            <span class="text-warning">متوسط</span>
+                                        {% else %}
+                                            <span class="text-success">متاح</span>
+                                        {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showConsultantInfo(consultantId) {
+    const infoDiv = document.getElementById('consultantInfo');
+    const detailsDiv = document.getElementById('consultantDetails');
+    
+    if (consultantId) {
+        // يمكن إضافة AJAX لجلب معلومات المستشار
+        const option = document.querySelector(`option[value="${consultantId}"]`);
+        const projects = option.dataset.projects;
+        const tasks = option.dataset.tasks;
+        
+        detailsDiv.innerHTML = `
+            <p class="mb-1">عدد المشاريع الحالية: <strong>${projects}</strong></p>
+            <p class="mb-1">المساعدات النشطة: <strong>${tasks || 0}</strong></p>
+        `;
+        
+        infoDiv.classList.remove('d-none');
+    } else {
+        infoDiv.classList.add('d-none');
+    }
+}
+</script>
+{% endblock %}

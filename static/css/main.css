@@ -1,0 +1,490 @@
+/* static/css/main.css */
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
+
+:root {
+    /* الألوان الأساسية */
+    --primary-color: #103457;
+    --light-gray: #ededed;
+    --dark-gray: #383735;
+    --gold: #d2a64c;
+
+    /* الألوان الفرعية */
+    --secondary-blue: #1f4e78;
+    --light-blue: #9bc2e6;
+    --lighter-blue: #bdd7ee;
+    --lightest-blue: #ddebf7;
+    --black: #000000;
+    --medium-gray: #6d6d6d;
+    --light-medium-gray: #aeaaaa;
+    --very-light-gray: #d0cece;
+    --dark-gold: #8b6b29;
+    --medium-gold: #b38a2e;
+    --light-gold: #ddba75;
+    --lightest-gold: #e9d59c;
+
+    /* متغيرات الظلال والحدود */
+    --shadow-light: 0 2px 4px rgba(0,0,0,0.1);
+    --shadow-medium: 0 4px 8px rgba(0,0,0,0.15);
+    --shadow-heavy: 0 8px 16px rgba(0,0,0,0.2);
+    --border-radius: 10px;
+    --border-radius-large: 15px;
+}
+
+/* إعادة تعيين الخط الأساسي */
+* {
+    font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--light-gray);
+    color: var(--dark-gray);
+    direction: rtl;
+    line-height: 1.6;
+}
+
+/* تخصيص شريط التمرير */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--very-light-gray);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--medium-gray);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--dark-gray);
+}
+
+/* الأزرار المخصصة */
+.btn {
+    border-radius: var(--border-radius);
+    font-weight: 500;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+    box-shadow: var(--shadow-light);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--secondary-blue) 0%, var(--primary-color) 100%);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-medium);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--medium-gold) 100%);
+    color: white;
+    box-shadow: var(--shadow-light);
+}
+
+.btn-warning:hover {
+    background: linear-gradient(135deg, var(--medium-gold) 0%, var(--dark-gold) 100%);
+    color: white;
+    transform: translateY(-1px);
+}
+
+/* البطاقات */
+.card {
+    border: none;
+    border-radius: var(--border-radius-large);
+    box-shadow: var(--shadow-light);
+    transition: all 0.3s ease;
+    background: white;
+    overflow: hidden;
+}
+
+.card:hover {
+    box-shadow: var(--shadow-medium);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 20px;
+}
+
+.stats-card {
+    background: linear-gradient(135deg, var(--lightest-blue) 0%, white 100%);
+    border-left: 4px solid var(--primary-color);
+}
+
+.stats-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-heavy);
+}
+
+/* مؤشرات الأداء الدائرية */
+.indicator {
+    position: relative;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(
+        var(--current-color) 0deg,
+        var(--current-color) calc(var(--percentage) * 3.6deg),
+        var(--very-light-gray) calc(var(--percentage) * 3.6deg),
+        var(--very-light-gray) 360deg
+    );
+    transition: all 0.5s ease;
+}
+
+.indicator-value {
+    background: white;
+    color: var(--dark-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    box-shadow: var(--shadow-light);
+}
+
+/* شريط التقدم */
+.progress {
+    height: 8px;
+    border-radius: var(--border-radius);
+    background-color: var(--very-light-gray);
+    overflow: hidden;
+}
+
+.progress-bar {
+    border-radius: var(--border-radius);
+    transition: width 0.8s ease-in-out;
+    background: linear-gradient(90deg, var(--primary-color) 0%, var(--light-blue) 100%);
+}
+
+/* الجداول */
+.table {
+    border-radius: var(--border-radius-large);
+    overflow: hidden;
+    box-shadow: var(--shadow-light);
+    border: none;
+}
+
+.table thead th {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 15px;
+    text-align: center;
+}
+
+.table tbody tr {
+    transition: background-color 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background-color: var(--lightest-blue);
+}
+
+.table tbody td {
+    padding: 15px;
+    vertical-align: middle;
+    border-color: var(--very-light-gray);
+}
+
+/* نماذج الإدخال */
+.form-control {
+    border: 2px solid var(--very-light-gray);
+    border-radius: var(--border-radius);
+    padding: 12px 15px;
+    transition: all 0.3s ease;
+    font-family: 'Tajawal', sans-serif;
+}
+
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(16, 52, 87, 0.25);
+    outline: none;
+}
+
+.form-label {
+    font-weight: 500;
+    color: var(--dark-gray);
+    margin-bottom: 8px;
+}
+
+/* التقويم */
+.calendar-day {
+    min-height: 120px;
+    border: 2px solid var(--very-light-gray);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    margin: 5px;
+    background: white;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.calendar-day:hover {
+    background: var(--lightest-blue);
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-medium);
+}
+
+.calendar-day.today {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--light-gold) 100%);
+    color: white;
+    border-color: var(--gold);
+}
+
+.calendar-day.today:hover {
+    background: linear-gradient(135deg, var(--medium-gold) 0%, var(--gold) 100%);
+}
+
+/* عناصر المهام */
+.task-item {
+    background: var(--lightest-blue);
+    border-radius: var(--border-radius);
+    padding: 8px 12px;
+    margin: 5px 0;
+    font-size: 0.9rem;
+    border-right: 3px solid var(--primary-color);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.task-item:hover {
+    background: var(--lighter-blue);
+    transform: translateX(-3px);
+}
+
+.task-completed {
+    background: var(--lightest-gold);
+    border-right-color: var(--gold);
+    opacity: 0.8;
+}
+
+.task-completed:hover {
+    background: var(--light-gold);
+}
+
+/* شارات الإشعارات */
+.notification-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--gold);
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    border: 2px solid white;
+    box-shadow: var(--shadow-light);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* تأثيرات الحركة */
+.fade-in {
+    animation: fadeIn 0.6s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.slide-in-right {
+    animation: slideInRight 0.5s ease-out;
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* مؤشر التحميل */
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--very-light-gray);
+    border-radius: 50%;
+    border-top-color: var(--primary-color);
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* تنبيهات مخصصة */
+.alert {
+    border: none;
+    border-radius: var(--border-radius);
+    border-right: 4px solid;
+    font-weight: 500;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    border-right-color: #28a745;
+    color: #155724;
+}
+
+.alert-warning {
+    background: linear-gradient(135deg, var(--lightest-gold) 0%, var(--light-gold) 100%);
+    border-right-color: var(--gold);
+    color: var(--dark-gold);
+}
+
+.alert-danger {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+    border-right-color: #dc3545;
+    color: #721c24;
+}
+
+.alert-info {
+    background: linear-gradient(135deg, var(--lightest-blue) 0%, var(--lighter-blue) 100%);
+    border-right-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+/* التصميم المتجاوب */
+@media (max-width: 768px) {
+    .card {
+        margin-bottom: 1rem;
+    }
+
+    .indicator {
+        width: 60px !important;
+        height: 60px !important;
+    }
+
+    .indicator-value {
+        width: 45px !important;
+        height: 45px !important;
+        font-size: 0.8rem !important;
+    }
+
+    .calendar-day {
+        min-height: 100px;
+        padding: 10px;
+    }
+
+    .task-item {
+        font-size: 0.8rem;
+        padding: 6px 10px;
+    }
+
+    .btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+
+    .table-responsive {
+        border: none;
+        box-shadow: none;
+    }
+
+    .stats-card .card-body {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .indicator {
+        width: 50px !important;
+        height: 50px !important;
+    }
+
+    .indicator-value {
+        width: 35px !important;
+        height: 35px !important;
+        font-size: 0.7rem !important;
+    }
+
+    .calendar-day {
+        min-height: 80px;
+        padding: 8px;
+        margin: 2px;
+    }
+
+    h1 {
+        font-size: 1.8rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    .card-header {
+        padding: 15px;
+    }
+
+    .card-body {
+        padding: 15px;
+    }
+}
+
+/* طباعة */
+@media print {
+    .sidebar,
+    .navbar,
+    .btn,
+    .dropdown {
+        display: none !important;
+    }
+
+    .main-content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+
+    .card-header {
+        background: #f8f9fa !important;
+        color: #333 !important;
+    }
+
+    .indicator {
+        background: #f8f9fa !important;
+    }
+
+    .progress-bar {
+        background: #6c757d !important;
+    }
+}

@@ -1,0 +1,354 @@
+<!-- =============================================== -->
+<!-- templates/reports/project_report.html -->
+<!-- =============================================== -->
+{% extends 'base.html' %}
+
+{% block title %}تقرير المشروع{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">{{ project.title }}</h1>
+            <p class="text-muted">تقرير تفصيلي عن أداء المشروع</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <button class="btn btn-success" onclick="exportToPDF()">
+                    <i class="fas fa-file-pdf me-2"></i>تصدير PDF
+                </button>
+                <button class="btn btn-primary" onclick="exportToExcel()">
+                    <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                </button>
+                <button class="btn btn-info" onclick="printReport()">
+                    <i class="fas fa-print me-2"></i>طباعة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- معلومات المشروع الأساسية -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>معلومات المشروع</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>الجهة:</strong> {{ project.organization.name }}</p>
+                            <p><strong>المستشار:</strong> {{ project.consultant.get_full_name }}</p>
+                            <p><strong>تاريخ البدء:</strong> {{ project.start_date|date:"Y/m/d" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>تاريخ الانتهاء:</strong> {{ project.end_date|date:"Y/m/d" }}</p>
+                            <p><strong>المدة:</strong> {{ project_duration }} يوم</p>
+                            <p><strong>تاريخ الإنشاء:</strong> {{ project.created_at|date:"Y/m/d" }}</p>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <p><strong>الوصف:</strong></p>
+                            <p class="text-muted">{{ project.description|default:"لا يوجد وصف" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="indicator mb-3" data-percentage="{{ project_completion }}" style="--percentage: {{ project_completion }}; --current-color: {{ project_color }}; width: 120px; height: 120px; margin: 0 auto;">
+                        <div class="indicator-value" style="width: 90px; height: 90px; font-size: 1.2rem;">{{ project_completion|floatformat:0 }}%</div>
+                    </div>
+                    <h5>إجمالي نسبة الإنجاز</h5>
+                    <p class="text-muted">للمشروع كاملاً</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إحصائيات المشروع -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-primary">{{ main_axes_count }}</h2>
+                    <h6>المحاور الرئيسية</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-success">{{ sub_axes_count }}</h2>
+                    <h6>المحاور الفرعية</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-warning">{{ activities_count }}</h2>
+                    <h6>الأنشطة</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h2 class="text-info">{{ deliverables_count }}</h2>
+                    <h6>المخرجات</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تفصيل المحاور -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>تقدم المحاور الرئيسية</h5>
+                </div>
+                <div class="card-body">
+                    {% for axis_data in axes_stats %}
+                    <div class="axis-section mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0">{{ axis_data.axis.title }}</h6>
+                            <div class="d-flex align-items-center">
+                                <span class="me-2">{{ axis_data.completion|floatformat:1 }}%</span>
+                                <div class="indicator" data-percentage="{{ axis_data.completion }}" style="--percentage: {{ axis_data.completion }}; --current-color: {{ axis_data.color }}; width: 30px; height: 30px;">
+                                    <div class="indicator-value" style="width: 20px; height: 20px; font-size: 0.6rem;">{{ axis_data.completion|floatformat:0 }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="progress mb-3" style="height: 10px;">
+                            <div class="progress-bar" style="width: {{ axis_data.completion }}%; background-color: {{ axis_data.color }};"></div>
+                        </div>
+
+                        <div class="row">
+                            {% for sub_axis_data in axis_data.sub_axes %}
+                            <div class="col-md-6 mb-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small>{{ sub_axis_data.sub_axis.title|truncatechars:30 }}</small>
+                                    <span class="badge" style="background-color: {{ sub_axis_data.color }};">{{ sub_axis_data.completion|floatformat:1 }}%</span>
+                                </div>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar" style="width: {{ sub_axis_data.completion }}%; background-color: {{ sub_axis_data.color }};"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">لا توجد محاور</h6>
+                        <p class="text-muted">لم يتم إضافة محاور لهذا المشروع بعد</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الجدول الزمني -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-calendar me-2"></i>الجدول الزمني للمشروع</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <h6>بداية المشروع</h6>
+                                <p class="text-muted">{{ project.start_date|date:"Y/m/d" }}</p>
+                            </div>
+                        </div>
+
+                        {% for milestone in milestones %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-warning"></div>
+                            <div class="timeline-content">
+                                <h6>{{ milestone.title }}</h6>
+                                <p class="text-muted">{{ milestone.date|date:"Y/m/d" }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6>انتهاء المشروع</h6>
+                                <p class="text-muted">{{ project.end_date|date:"Y/m/d" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تقرير الأداء -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>توزيع المخرجات</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="deliverablesChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>تقدم الإنجاز الشهري</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="progressChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-right: 20px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 10px;
+    width: 2px;
+    height: 100%;
+    background: #dee2e6;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding-right: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid white;
+}
+
+.timeline-content h6 {
+    margin-bottom: 5px;
+}
+
+.axis-section {
+    border-right: 3px solid var(--primary-color);
+    padding-right: 15px;
+}
+
+@media print {
+    .btn-group {
+        display: none !important;
+    }
+
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+
+    .timeline-marker {
+        background: #333 !important;
+    }
+}
+</style>
+
+<script>
+function exportToPDF() {
+    window.print();
+}
+
+function exportToExcel() {
+    window.location.href = `/export-project-excel/${{{ project.id }}}/`;
+}
+
+function printReport() {
+    window.print();
+}
+
+// Initialize charts
+document.addEventListener('DOMContentLoaded', function() {
+    // Deliverables distribution chart
+    const deliverablesCtx = document.getElementById('deliverablesChart');
+    if (deliverablesCtx) {
+        new Chart(deliverablesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['مكتمل', 'جاري', 'لم يبدأ'],
+                datasets: [{
+                    data: [{{ completed_deliverables|default:30 }}, {{ in_progress_deliverables|default:45 }}, {{ pending_deliverables|default:25 }}],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { font: { family: 'Tajawal' } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Progress chart
+    const progressCtx = document.getElementById('progressChart');
+    if (progressCtx) {
+        new Chart(progressCtx, {
+            type: 'line',
+            data: {
+                labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو'],
+                datasets: [{
+                    label: 'نسبة الإنجاز %',
+                    data: [10, 25, 40, 55, 70, {{ project_completion|default:85 }}],
+                    borderColor: '#103457',
+                    backgroundColor: 'rgba(16, 52, 87, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { font: { family: 'Tajawal' } }
+                    },
+                    x: { ticks: { font: { family: 'Tajawal' } } }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

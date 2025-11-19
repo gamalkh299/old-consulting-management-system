@@ -1,0 +1,775 @@
+{% extends 'base.html' %}
+
+{% block title %}تفاصيل المهمة{% endblock %}
+
+{% block extra_css %}
+<style>
+.meeting-minutes-card {
+    border: none;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.meeting-minutes-card .card-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-blue) 100%);
+    color: white;
+    padding: 20px;
+}
+
+.meeting-header-section {
+    padding: 25px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px;
+    margin-bottom: 30px;
+}
+
+.section-title {
+    color: var(--primary-color);
+    font-weight: 600;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--primary-color);
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+}
+
+.meeting-info-table {
+    background: white;
+}
+
+.meeting-info-table .table-label {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    font-weight: 600;
+    color: var(--primary-color);
+    width: 25%;
+}
+
+.attendees-table thead {
+    background: var(--primary-color);
+    color: white;
+}
+
+.attendees-content {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+
+.agenda-box, .discussions-box, .decisions-box, .action-items-box {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.agenda-box {
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border-right: 4px solid #2196F3;
+}
+
+.discussions-box {
+    background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
+    border-right: 4px solid #9c27b0;
+}
+
+.decisions-box {
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    border-right: 4px solid #4caf50;
+}
+
+.action-items-box {
+    background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+    border-right: 4px solid #ff9800;
+}
+
+.signature-box {
+    padding: 20px;
+}
+
+.signature-line {
+    border-bottom: 2px solid #333;
+    width: 200px;
+    margin: 25px auto;
+}
+
+@media print {
+    .btn-group {
+        display: none !important;
+    }
+
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.85rem;
+    }
+
+    .signature-box {
+        margin-bottom: 30px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">تفاصيل المهمة</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">الرئيسية</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'weekly_calendar' %}">التقويم الأسبوعي</a></li>
+                    <li class="breadcrumb-item active">{{ task.title|truncatechars:30 }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- معلومات المهمة الأساسية -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-{% if task.task_type == 'meeting' %}users{% elif task.task_type == 'deliverable' %}file-alt{% elif task.task_type == 'creative' %}lightbulb{% elif task.task_type == 'review' %}search{% elif task.task_type == 'research' %}book{% else %}tasks{% endif %} me-2"></i>
+                            {{ task.title }}
+                        </h4>
+                        <div>
+                            <span class="badge bg-{% if task.task_type == 'meeting' %}primary{% elif task.task_type == 'deliverable' %}warning{% elif task.task_type == 'creative' %}info{% else %}secondary{% endif %}">
+                                {{ task.get_task_type_display }}
+                            </span>
+                            {% if task.is_completed %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i>مكتمل
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-clock me-1"></i>قيد التنفيذ
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- الوصف -->
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-2">الوصف</h6>
+                        <p>{{ task.description|default:"لا يوجد وصف للمهمة"|linebreaks }}</p>
+                    </div>
+
+                    <!-- معلومات التوقيت -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">التاريخ</h6>
+                            <p><i class="fas fa-calendar me-2"></i>{{ task.date|date:"Y/m/d - l" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">الأولوية</h6>
+                            <p>
+                                <span class="badge bg-{% if task.priority == 'high' %}danger{% elif task.priority == 'medium' %}warning{% else %}secondary{% endif %}">
+                                    {{ task.get_priority_display }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- معلومات الوقت -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">الساعات المقدرة</h6>
+                            <p>
+                                {% if task.estimated_hours %}
+                                    <i class="fas fa-hourglass-half me-2"></i>{{ task.estimated_hours }} ساعة
+                                {% else %}
+                                    <span class="text-muted">غير محدد</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">الساعات الفعلية</h6>
+                            <p>
+                                {% if task.actual_hours %}
+                                    <i class="fas fa-clock me-2"></i>{{ task.actual_hours }} ساعة
+                                {% else %}
+                                    <span class="text-muted">غير محدد</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- المخرج المرتبط -->
+                    {% if task.deliverable %}
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-2">المخرج المرتبط</h6>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ task.deliverable.title }}</h6>
+                                <p class="card-text small">{{ task.deliverable.description|truncatechars:150 }}</p>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <small class="text-muted">المسؤول الرئيسي: {{ task.deliverable.main_responsible.get_full_name }}</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <small class="text-muted">المستشار المنفذ: {{ task.deliverable.executing_consultant.get_full_name }}</small>
+                                    </div>
+                                </div>
+                                <div class="progress mt-2" style="height: 20px;">
+                                    <div class="progress-bar" style="width: {{ task.deliverable.completion_percentage }}%;">
+                                        {{ task.deliverable.completion_percentage|floatformat:1 }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- نسبة الإنجاز -->
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-2">نسبة الإنجاز</h6>
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar {% if task.completion_score >= 100 %}bg-success{% elif task.completion_score >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 style="width: {{ task.completion_score }}%;">
+                                {{ task.completion_score|floatformat:0 }}%
+                            </div>
+                        </div>
+                        {% if not task.is_completed %}
+                        <div class="mt-3">
+                            <label for="completionRange" class="form-label">تحديث نسبة الإنجاز</label>
+                            <input type="range" class="form-range" min="0" max="100" value="{{ task.completion_score }}"
+                                   id="completionRange" onchange="updateCompletion(this.value)">
+                            <div class="text-center">
+                                <span id="completionValue">{{ task.completion_score|floatformat:0 }}</span>%
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- الإجراءات -->
+                    <div class="d-flex gap-2">
+                        {% if not task.is_completed %}
+                            <button class="btn btn-success" onclick="markAsComplete()">
+                                <i class="fas fa-check me-1"></i>تعيين كمكتمل
+                            </button>
+                            <a href="{% url 'upload_file' task.id %}" class="btn btn-primary">
+                                <i class="fas fa-upload me-1"></i>رفع ملف
+                            </a>
+                            {% if task.task_type == 'meeting' and not meeting_minutes %}
+                                <a href="{% url 'add_meeting_minutes' task.id %}" class="btn btn-info">
+                                    <i class="fas fa-file-alt me-1"></i>إضافة محضر
+                                </a>
+                            {% endif %}
+                            {% if task.requires_approval and not approval %}
+                                <a href="{% url 'submit_for_approval' task.id %}" class="btn btn-warning">
+                                    <i class="fas fa-stamp me-1"></i>طلب اعتماد
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                        <a href="{% url 'weekly_calendar' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-right me-1"></i>العودة للتقويم
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- محضر الاجتماع -->
+            {% if task.task_type == 'meeting' and meeting_minutes %}
+            <div class="card mb-4 meeting-minutes-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0" style="color: white;">
+                        <i class="fas fa-file-alt me-2"></i>محضر الاجتماع
+                    </h5>
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-light" onclick="printMeetingMinutes()">
+                            <i class="fas fa-print me-1"></i>طباعة
+                        </button>
+                        <button class="btn btn-sm btn-light" onclick="exportToWord()">
+                            <i class="fas fa-file-word me-1"></i>تصدير Word
+                        </button>
+                        <button class="btn btn-sm btn-light" onclick="exportToPDF()">
+                            <i class="fas fa-file-pdf me-1"></i>تصدير PDF
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body" id="meetingMinutesContent">
+                    <!-- رأس المحضر -->
+                    <div class="meeting-header-section text-center mb-4">
+                        <h4 class="mb-3" style="color: white;">محضر اجتماع</h4>
+                        <h5 style="color: #f0f0f0;">{{ task.title }}</h5>
+                    </div>
+
+                    <!-- جدول المعلومات الأساسية -->
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered meeting-info-table">
+                            <tbody>
+                                <tr>
+                                    <td class="table-label">تاريخ الاجتماع</td>
+                                    <td>{{ task.date|date:"d/m/Y" }}</td>
+                                    <td class="table-label">مكان الاجتماع</td>
+                                    <td>{% if task.deliverable %}{{ task.deliverable.activity.sub_axis.main_axis.project.organization.name }}{% else %}قاعة الاجتماعات{% endif %}</td>
+                                </tr>
+                                <tr>
+                                    <td class="table-label">وقت البداية</td>
+                                    <td id="startTime">09:00</td>
+                                    <td class="table-label">وقت النهاية</td>
+                                    <td id="endTime">10:00</td>
+                                </tr>
+                                <tr>
+                                    <td class="table-label">المشروع</td>
+                                    <td colspan="3">{% if task.deliverable %}{{ task.deliverable.activity.sub_axis.main_axis.project.title }}{% else %}--{% endif %}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- قائمة الحضور -->
+                    <div class="mb-4">
+                        <h6 class="section-title mb-3">
+                            <i class="fas fa-users me-2"></i>قائمة الحضور
+                        </h6>
+                        <div class="attendees-content">
+
+                            {{ meeting_minutes.attendees|linebreaks }}
+                        </div>
+                    </div>
+
+                    <!-- جدول الأعمال -->
+                    <div class="mb-4">
+                        <h6 class="section-title mb-3">
+                            <i class="fas fa-clipboard-list me-2"></i>جدول الأعمال
+                        </h6>
+                        <div class="agenda-box">
+                            {{ meeting_minutes.agenda|linebreaks }}
+                        </div>
+                    </div>
+
+                    <!-- المناقشات -->
+                    <div class="mb-4">
+                        <h6 class="section-title mb-3">
+                            <i class="fas fa-comments me-2"></i>المناقشات والتفاصيل
+                        </h6>
+                        <div class="discussions-box">
+                            {{ meeting_minutes.discussions|linebreaks }}
+                        </div>
+                    </div>
+
+                    <!-- القرارات النهائية -->
+                    {% if meeting_minutes.decisions %}
+                    <div class="mb-4">
+                        <h6 class="section-title mb-3">
+                            <i class="fas fa-gavel me-2"></i>القرارات النهائية
+                        </h6>
+                        <div class="decisions-box">
+                            {{ meeting_minutes.decisions|linebreaks }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- بنود العمل والمتابعة -->
+                    {% if meeting_minutes.action_items %}
+                    <div class="mb-4">
+                        <h6 class="section-title mb-3">
+                            <i class="fas fa-tasks me-2"></i>بنود العمل والمتابعة
+                        </h6>
+                        <div class="action-items-box">
+                            {{ meeting_minutes.action_items|linebreaks }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- التوقيعات -->
+                    <div class="signatures-section mt-5" style="background: #f8f9fa; padding: 30px; border-radius: 10px;">
+                        <div class="row text-center">
+                            <div class="col-md-4">
+                                <div class="signature-box">
+                                    <p class="mb-3" style="font-weight: 600;">محرر المحضر</p>
+                                    <div class="signature-line"></div>
+                                    <p class="mt-2">{{ task.weekly_plan.consultant.get_full_name }}</p>
+                                    <p class="text-muted small">{{ task.date|date:"d/m/Y" }}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="signature-box">
+                                    <p class="mb-3" style="font-weight: 600;">رئيس الاجتماع</p>
+                                    <div class="signature-line"></div>
+                                    <p class="mt-2">_________________</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="signature-box">
+                                    <p class="mb-3" style="font-weight: 600;">اعتماد الإدارة</p>
+                                    <div class="signature-line"></div>
+                                    <p class="mt-2">_________________</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- معلومات إضافية -->
+                    <div class="additional-info mt-4 text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            تم إنشاء المحضر بتاريخ: {{ meeting_minutes.created_at|date:"Y/m/d H:i" }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- الملفات المرفقة -->
+            {% if files %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-paperclip me-2"></i>الملفات المرفقة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for file in files %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ file.title }}</h6>
+                                <p class="mb-1 text-muted small">{{ file.description|default:"بدون وصف" }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ file.uploaded_at|date:"Y/m/d H:i" }}
+                                </small>
+                            </div>
+                            <div>
+                                <a href="{% url 'download_file' file.id %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i>تحميل
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- الشريط الجانبي -->
+        <div class="col-md-4">
+            <!-- معلومات الخطة الأسبوعية -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-calendar-week me-2"></i>الخطة الأسبوعية</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>الأسبوع:</strong>
+                        {{ task.weekly_plan.week_start|date:"Y/m/d" }} - {{ task.weekly_plan.week_end|date:"Y/m/d" }}
+                    </p>
+                    <p class="mb-2">
+                        <strong>المستشار:</strong>
+                        {{ task.weekly_plan.consultant.get_full_name }}
+                    </p>
+                    <a href="{% url 'weekly_calendar' %}?week={{ task.weekly_plan.week_start|date:'Y-m-d' }}" class="btn btn-sm btn-outline-primary w-100">
+                        عرض الأسبوع الكامل
+                    </a>
+                </div>
+            </div>
+
+            <!-- حالة الاعتماد -->
+            {% if approval %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-stamp me-2"></i>حالة الاعتماد</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        {% if approval.status == 'pending' %}
+                            <i class="fas fa-hourglass-half fa-3x text-warning"></i>
+                            <h6 class="mt-2 text-warning">قيد المراجعة</h6>
+                        {% elif approval.status == 'approved' %}
+                            <i class="fas fa-check-circle fa-3x text-success"></i>
+                            <h6 class="mt-2 text-success">معتمد</h6>
+                        {% elif approval.status == 'rejected' %}
+                            <i class="fas fa-times-circle fa-3x text-danger"></i>
+                            <h6 class="mt-2 text-danger">مرفوض</h6>
+                        {% elif approval.status == 'needs_revision' %}
+                            <i class="fas fa-edit fa-3x text-info"></i>
+                            <h6 class="mt-2 text-info">يحتاج تعديل</h6>
+                        {% endif %}
+                    </div>
+
+                    <p class="mb-2">
+                        <small class="text-muted">تم التقديم:</small><br>
+                        {{ approval.submitted_at|date:"Y/m/d H:i" }}
+                    </p>
+
+                    {% if approval.submission_notes %}
+                    <p class="mb-2">
+                        <small class="text-muted">ملاحظات التسليم:</small><br>
+                        {{ approval.submission_notes }}
+                    </p>
+                    {% endif %}
+
+                    {% if approval.reviewed_by %}
+                    <p class="mb-2">
+                        <small class="text-muted">المراجع:</small><br>
+                        {{ approval.reviewed_by.get_full_name }}
+                    </p>
+                    <p class="mb-2">
+                        <small class="text-muted">تاريخ المراجعة:</small><br>
+                        {{ approval.reviewed_at|date:"Y/m/d H:i" }}
+                    </p>
+                    {% endif %}
+
+                    {% if approval.review_notes %}
+                    <div class="alert alert-info">
+                        <small class="d-block mb-1"><strong>ملاحظات المراجعة:</strong></small>
+                        {{ approval.review_notes }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- الإحصائيات -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>إحصائيات</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted">تاريخ الإنشاء</small>
+                        <p class="mb-0">{{ task.created_at|date:"Y/m/d H:i" }}</p>
+                    </div>
+                    {% if task.approved_by %}
+                    <div class="mb-3">
+                        <small class="text-muted">معتمد من</small>
+                        <p class="mb-0">{{ task.approved_by.get_full_name }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted">تاريخ الاعتماد</small>
+                        <p class="mb-0">{{ task.approval_date|date:"Y/m/d H:i" }}</p>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <small class="text-muted">عدد الملفات المرفقة</small>
+                        <p class="mb-0">{{ files.count }} ملف</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateCompletion(value) {
+    document.getElementById('completionValue').textContent = value;
+
+    fetch('{% url "update_task_completion" task.id %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrftoken
+        },
+        body: `completion_score=${value}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const progressBar = document.querySelector('.progress-bar');
+            progressBar.style.width = value + '%';
+            progressBar.textContent = value + '%';
+
+            progressBar.className = 'progress-bar';
+            if (value >= 100) {
+                progressBar.classList.add('bg-success');
+                setTimeout(() => location.reload(), 1000);
+            } else if (value >= 50) {
+                progressBar.classList.add('bg-warning');
+            } else {
+                progressBar.classList.add('bg-danger');
+            }
+        }
+    });
+}
+
+function markAsComplete() {
+    if (confirm('هل تريد تعيين هذه المهمة كمكتملة؟')) {
+        updateCompletion(100);
+    }
+}
+
+document.getElementById('completionRange')?.addEventListener('input', function() {
+    document.getElementById('completionValue').textContent = this.value;
+});
+
+// وظائف محضر الاجتماع
+function printMeetingMinutes() {
+    const printContent = document.getElementById('meetingMinutesContent').innerHTML;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>محضر اجتماع - {{ task.title }}</title>
+            <style>
+                body {
+                    font-family: 'Arial', 'Tahoma', sans-serif;
+                    direction: rtl;
+                    padding: 20px;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 20px;
+                }
+                table td, table th {
+                    border: 1px solid #000;
+                    padding: 8px;
+                }
+                .table-label {
+                    background: #f0f0f0;
+                    font-weight: bold;
+                }
+                .signature-line {
+                    border-bottom: 2px solid #000;
+                    width: 200px;
+                    margin: 20px auto;
+                }
+                @media print {
+                    .btn-group { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2>نظام إدارة الاستشارات</h2>
+                <h3>محضر اجتماع</h3>
+            </div>
+            ${printContent}
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 250);
+}
+
+function exportToWord() {
+    const content = document.getElementById('meetingMinutesContent');
+    const html = content.innerHTML;
+
+    const fullHTML = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office'
+              xmlns:w='urn:schemas-microsoft-com:office:word'
+              xmlns='http://www.w3.org/TR/REC-html40'>
+        <head>
+            <meta charset='utf-8'>
+            <title>محضر اجتماع</title>
+            <style>
+                body { font-family: Arial; direction: rtl; }
+                table { width: 100%; border-collapse: collapse; }
+                td, th { border: 1px solid black; padding: 8px; }
+                .table-label { background: #f0f0f0; font-weight: bold; }
+            </style>
+        </head>
+        <body>${html}</body>
+        </html>
+    `;
+
+    const blob = new Blob(['\ufeff', fullHTML], {
+        type: 'application/msword'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = url;
+    downloadLink.download = `محضر_اجتماع_${new Date().toISOString().split('T')[0]}.doc`;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    URL.revokeObjectURL(url);
+}
+
+function exportToPDF() {
+    const message = `لحفظ المحضر كملف PDF:
+    1. اضغط على زر الطباعة
+    2. اختر "Save as PDF" أو "حفظ كـ PDF" من قائمة الطابعات
+    3. احفظ الملف في المكان المطلوب`;
+
+    if (confirm(message)) {
+        printMeetingMinutes();
+    }
+}
+
+// معالجة البيانات عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+// معالجة الحضور
+const attendeesContent = document.querySelector('.attendees-content');
+if (attendeesContent) {
+    console.log(attendeesContent);
+
+    // جلب النص كسطور (line by line)
+    const lines = attendeesContent.innerText.split('\n').map(line => line.trim()).filter(Boolean);
+
+    if (lines.length > 0) {
+        let tableHTML = `
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th width="5%">#</th>
+                        <th width="30%">الاسم</th>
+                        <th width="35%">المسمى الوظيفي</th>
+                        <th width="30%">الجهة</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        lines.forEach((line, index) => {
+            if (line.includes('-')) {
+                const parts = line.split('-').map(part => part.trim());
+                tableHTML += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${parts[0] || ''}</td>
+                        <td>${parts[1] || ''}</td>
+                        <td>${parts[2] || ''}</td>
+                    </tr>
+                `;
+            }
+        });
+
+        tableHTML += '</tbody></table>';
+        attendeesContent.innerHTML = tableHTML;
+    }
+}
+
+
+
+    // معالجة بنود العمل
+    const actionItemsBox = document.querySelector('.action-items-box');
+    if (actionItemsBox) {
+        const text = actionItemsBox.innerHTML;
+        const lines = text.split('<p>').filter(line => line.trim());
+        if (lines.length > 0) {
+            let listHTML = '<ol class="action-items-list">';
+            lines.forEach(line => {
+                const cleanLine = line.replace(/<\/?p>/g, '').trim();
+                if (cleanLine) {
+                    listHTML += `<li>${cleanLine}</li>`;
+                }
+            });
+            listHTML += '</ol>';
+            actionItemsBox.innerHTML = listHTML;
+        }
+    }
+});
+</script>
+{% endblock %}

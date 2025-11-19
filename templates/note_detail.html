@@ -1,0 +1,130 @@
+<!-- =============================================== -->
+<!-- templates/notes/note_detail.html -->
+<!-- =============================================== -->
+{% extends 'base.html' %}
+
+{% block title %}تفاصيل الملاحظة{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="mb-0">تفاصيل الملاحظة</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">الرئيسية</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'notes' %}">الملاحظات</a></li>
+                    <li class="breadcrumb-item active">التفاصيل</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">{{ note.subject }}</h4>
+                        <span class="badge {% if note.is_read %}bg-success{% else %}bg-warning{% endif %}">
+                            {% if note.is_read %}مقروءة{% else %}غير مقروءة{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>من:</strong> {{ note.sender.get_full_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>إلى:</strong> {{ note.recipient.get_full_name }}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>التاريخ:</strong> {{ note.created_at|date:"Y/m/d H:i" }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>الحالة:</strong>
+                            {% if note.is_read %}
+                                <span class="text-success">تم القراءة</span>
+                            {% else %}
+                                <span class="text-warning">لم تُقرأ بعد</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="content-area">
+                        <h6>المحتوى:</h6>
+                        <div class="bg-light p-3 rounded">
+                            {{ note.content|linebreaks }}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'notes' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-right me-1"></i>العودة للملاحظات
+                        </a>
+
+                        <div>
+                            {% if note.recipient == user and not note.is_read %}
+                            <button class="btn btn-success" onclick="markAsRead({{ note.id }})">
+                                <i class="fas fa-check me-1"></i>تم القراءة
+                            </button>
+                            {% endif %}
+
+                            <a href="{% url 'send_note' %}?reply_to={{ note.id }}" class="btn btn-primary">
+                                <i class="fas fa-reply me-1"></i>رد
+                            </a>
+
+                            {% if note.sender == user or note.recipient == user %}
+                            <button class="btn btn-danger" onclick="deleteNote({{ note.id }})">
+                                <i class="fas fa-trash me-1"></i>حذف
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function markAsRead(noteId) {
+    fetch(`/mark-note-read/${noteId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+function deleteNote(noteId) {
+    if (confirm('هل تريد حذف هذه الملاحظة؟')) {
+        fetch(`/delete-note/${noteId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '{% url "notes" %}';
+            }
+        });
+    }
+}
+</script>
+{% endblock %}
